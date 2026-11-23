@@ -4,10 +4,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # Vite reenvía /api al backend: para el navegador todo es el mismo origen.
       API_PROXY_TARGET: http://backend:8080
-      # En Docker Desktop para Windows el watcher nativo a veces no detecta
-      # cambios sobre bind mounts; con esto el hot reload es confiable.
       VITE_USE_POLLING: "true"
     volumes:
       - ./frontend:/app
@@ -19,21 +16,16 @@ services:
     build: ./backend
     ports:
       - "8080:8080"
-    # Montamos el código para que dotnet watch recompile al guardar.
-    # Los volúmenes anónimos de obj/bin evitan mezclar artefactos del host (Windows)
-    # con los generados dentro del contenedor (Linux).
     volumes:
       - ./backend:/app
       - /app/API/API/obj
       - /app/API/API/bin
     environment:
-      # .NET toma esta cadena como conectividad desde el contenedor de desarrollo.
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=aeteme_dev;Username=aeteme_admin;Password=${POSTGRES_PASSWORD:-aeteme_dev_password}"
-      Jwt__Key: "${JWT_KEY:-aeteme-clave-de-desarrollo-cambiar-en-produccion-1234567890}"
-      Jwt__Issuer: "${JWT_ISSUER:-AETEME}"
-      Jwt__Audience: "${JWT_AUDIENCE:-AETEME-Web}"
-      # Contraseña solo del SuperAdministrador semilla en Development.
-      SeedSuperAdmin__Password: "${SEED_SUPERADMIN_PASSWORD:-12345678}"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=aeteme_dev;Username=aeteme_admin;Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: "${JWT_KEY}"
+      Jwt__Issuer: "${JWT_ISSUER}"
+      Jwt__Audience: "${JWT_AUDIENCE}"
+      SeedSuperAdmin__Password: "${SEED_SUPERADMIN_PASSWORD}"
     depends_on:
       db:
         condition: service_healthy
@@ -42,11 +34,9 @@ services:
     environment:
       POSTGRES_DB: aeteme_dev
       POSTGRES_USER: aeteme_admin
-      # Si no hay .env, se usa la contraseña de desarrollo; sobrescribirla fuera del repo.
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aeteme_dev_password}
-    # En desarrollo se publica el puerto para conectarse desde el host (pgAdmin, psql).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT}:5432"
     volumes:
       - aeteme_pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -57,6 +47,4 @@ services:
       start_period: 15s
 
 volumes:
-  # Volumen persistente PostgreSQL; se puede borrar con `docker compose down -v`
-  # si se quiere una base de datos limpia (p. ej. antes de migrations finales).
   aeteme_pg_data:
