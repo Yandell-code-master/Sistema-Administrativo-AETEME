@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import LogoMark from '../components/LogoMark';
 import SystemBadge from '../components/SystemBadge';
@@ -8,11 +9,11 @@ import type { DynamicAlertType } from '../components/DynamicAlert';
 import TextField from '../components/TextField';
 import PasswordField from '../components/PasswordField';
 import SubmitButton from '../components/SubmitButton';
-import PolicyNote from '../components/PolicyNote';
 import FooterInstitucional from '../components/FooterInstitucional';
 import { validatePassword } from '../lib/passwordPolicy';
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [alertType, setAlertType] = useState<DynamicAlertType | null>(null);
@@ -30,7 +31,7 @@ export default function LoginPage() {
       return;
     }
 
-    setAlertType('success');
+    navigate('/');
   }
 
   return (
@@ -61,7 +62,7 @@ export default function LoginPage() {
           value={email}
           onChange={setEmail}
           icon="alternate_email"
-          placeholder="usuario@aeteme.cr"
+          placeholder="usuario@gmail.com"
           autoComplete="email"
           required
         />
@@ -81,8 +82,6 @@ export default function LoginPage() {
           <SubmitButton />
         </div>
       </form>
-
-      <PolicyNote />
 
       <FooterInstitucional />
     </AuthLayout>
