@@ -10,7 +10,6 @@ import TextField from '../components/TextField';
 import PasswordField from '../components/PasswordField';
 import SubmitButton from '../components/SubmitButton';
 import FooterInstitucional from '../components/FooterInstitucional';
-import { validatePassword } from '../lib/passwordPolicy';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -23,11 +22,6 @@ export default function LoginPage() {
 
     if (!email.trim() || !password) {
       setAlertType('invalid');
-      return;
-    }
-
-    if (!validatePassword(password)) {
-      setAlertType('weakPassword');
       return;
     }
 
@@ -75,7 +69,6 @@ export default function LoginPage() {
           placeholder="••••••••••••"
           autoComplete="current-password"
           required
-          minLength={8}
         />
 
         <div className="pt-1">
