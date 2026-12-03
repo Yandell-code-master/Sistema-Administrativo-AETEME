@@ -13,8 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Host=localhost;Port=5432;Database=aeteme_dev;Username=aeteme_admin;Password=aeteme_dev_password";
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
 builder.Services.AddDbContext<AetemeDbContext>(options => options.UseNpgsql(connectionString));
 
@@ -27,6 +26,7 @@ if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
     throw new InvalidOperationException("Jwt:Key debe configurarse con al menos 32 caracteres.");
 }
 
+// Se crea la autenticacion con JWT
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -43,6 +43,7 @@ builder.Services
             ClockSkew = TimeSpan.Zero
         };
     });
+
 
 builder.Services.AddAuthorization();
 
@@ -74,6 +75,8 @@ await AplicarMigracionesYInicializarAsync(app);
 
 app.Run();
 
+
+// Esto crea al usuario inicial superadministrador en el caso de que no exista
 static async Task AplicarMigracionesYInicializarAsync(WebApplication app)
 {
     using var scope = app.Services.CreateScope();
@@ -83,8 +86,14 @@ static async Task AplicarMigracionesYInicializarAsync(WebApplication app)
 
     try
     {
-        // Las migraciones se aplican manualmente con `dotnet dotnet-ef database update`.
-        var seedEmail = app.Configuration["SeedSuperAdmin:Correo"] ?? "superadmin@aeteme.local";
+        // Creamos las migraciones en el caso de estar en desarrollo.
+        if (app.Environment.IsDevelopment())
+        {
+            await db.Database.MigrateAsync();
+        }
+
+        // Las migraciones se aplican manualmente con `dotnet dotnet-ef database update` cuando estamos en produccion.
+        var seedEmail = app.Configuration["SeedSuperAdmin:Correo"] ?? "superadmin@gmail.com";
         var seedPassword = app.Configuration["SeedSuperAdmin:Password"];
         if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(seedPassword))
         {
