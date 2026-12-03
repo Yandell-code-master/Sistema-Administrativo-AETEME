@@ -12,12 +12,6 @@ const ALERTS = {
     message:
       'La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, un número y un símbolo.',
   },
-  success: {
-    variant: 'alert-success',
-    icon: 'check_circle',
-    title: 'Acceso Concedido',
-    message: 'Credenciales verificadas. Redirigiendo a la consola administrativa de AETEME...',
-  },
 } as const;
 
 export type DynamicAlertType = keyof typeof ALERTS;
