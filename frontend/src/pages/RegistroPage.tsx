@@ -104,12 +104,6 @@ export default function RegistroPage() {
         <h1 id="titulo-registro" className="text-headline-md text-on-surface mt-1 mb-1">
           Registrar nuevo usuario
         </h1>
-        <p
-          className="text-body-sm text-on-surface-variant mb-0 mx-auto"
-          style={{ maxWidth: '24rem' }}
-        >
-          Creación de la cuenta de un nuevo Administrador por parte del SuperAdministrador.
-        </p>
       </header>
 
       {exito ? (
@@ -204,13 +198,9 @@ export default function RegistroPage() {
                 required
                 minLength={3}
                 maxLength={80}
-                aria-describedby="ayudaNombre"
                 aria-invalid={Boolean(errors.nombre)}
               />
             </div>
-            <p className="input-feedback-helper" id="ayudaNombre">
-              Nombre legal y apellidos según registro de la asociación (3 a 80 caracteres).
-            </p>
             {errors.nombre ? (
               <p className="input-feedback-error" role="alert">
                 {errors.nombre}
@@ -258,35 +248,6 @@ export default function RegistroPage() {
           </div>
 
           <div className="form-group-aeteme">
-            <label className="form-label-aeteme" htmlFor="inputRolVisual">
-              <span>Rol asignado</span>
-            </label>
-            <div className="input-field">
-              <span
-                className="material-symbols-outlined input-icon input-icon-start"
-                aria-hidden="true"
-              >
-                verified
-              </span>
-              <input
-                className="form-control-aeteme"
-                id="inputRolVisual"
-                type="text"
-                value="Administrador"
-                readOnly
-              />
-              <span className="material-symbols-outlined input-icon-end" aria-hidden="true">
-                lock
-              </span>
-              <input type="hidden" name="rol" value="administrador" />
-            </div>
-            <p className="input-feedback-helper">
-              El rol lo asigna el sistema; no puede modificarse. Las facultades de
-              SuperAdministrador no son delegables por este medio.
-            </p>
-          </div>
-
-          <div className="form-group-aeteme">
             <PasswordField
               id="inputPassword"
               label="Contraseña provisional"
@@ -316,9 +277,6 @@ export default function RegistroPage() {
               required
               minLength={8}
             />
-            <p className="input-feedback-helper">
-              Ambas contraseñas deben ser exactamente idénticas.
-            </p>
             {errors.confirm ? (
               <p className="input-feedback-error" role="alert">
                 {errors.confirm}
