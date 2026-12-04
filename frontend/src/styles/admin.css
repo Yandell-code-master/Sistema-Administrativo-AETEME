@@ -135,21 +135,6 @@
     font-size: 18px;
 }
 
-.sidebar-link--between { justify-content: space-between; }
-
-.sidebar-link-dot {
-    flex-shrink: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--color-on-tertiary-container);
-}
-
-.sidebar-link .sidebar-lock {
-    font-size: 14px;
-    color: var(--color-outline);
-}
-
 /* ---- Fondo del menú móvil ---- */
 .sidebar-backdrop {
     position: fixed;

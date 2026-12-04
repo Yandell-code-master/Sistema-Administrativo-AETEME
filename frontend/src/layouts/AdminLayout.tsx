@@ -66,17 +66,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 </span>
                 Gestión de Usuarios
               </span>
-              <span className="sidebar-link-dot" aria-hidden="true" />
             </NavLink>
-            <a className="sidebar-link sidebar-link--between" href="#">
+            <a className="sidebar-link" href="#">
               <span className="d-flex align-items-center gap-2">
                 <span className="material-symbols-outlined" aria-hidden="true">
                   history_edu
                 </span>
                 Bitácora Auditoría
-              </span>
-              <span className="material-symbols-outlined sidebar-lock" aria-hidden="true">
-                lock
               </span>
             </a>
 
