@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import LogoMark from '../components/LogoMark';
 import SystemBadge from '../components/SystemBadge';
@@ -97,7 +98,7 @@ export default function RegistroPage() {
 
   return (
     <AuthLayout>
-      <header className="text-center mb-4">
+      <header className={`text-center ${exito ? 'mb-2' : 'mb-4'}`}>
         <div className="mb-2">
           <LogoMark />
         </div>
@@ -143,12 +144,12 @@ export default function RegistroPage() {
           </div>
 
           <div className="success-actions">
-            <a className="btn-submit" href="/usuarios/gestion-usuarios.html">
+            <Link className="btn-submit" to="/usuarios">
               <span className="material-symbols-outlined" aria-hidden="true">
                 group
               </span>
               <span>Volver a Gestión de Usuarios</span>
-            </a>
+            </Link>
             <button
               className="btn-aeteme-secondary text-label-md"
               type="button"
@@ -296,9 +297,9 @@ export default function RegistroPage() {
           </div>
 
           <div className="form-actions">
-            <a
+            <Link
               className="btn-aeteme-secondary text-label-md"
-              href="/usuarios/gestion-usuarios.html"
+              to="/usuarios"
               title="Volver a Gestión de Usuarios"
               aria-label="Volver a Gestión de Usuarios"
             >
@@ -306,7 +307,7 @@ export default function RegistroPage() {
                 arrow_back
               </span>
               <span>Volver</span>
-            </a>
+            </Link>
             <SubmitButton
               label={enviando ? 'Creando…' : 'Registrar usuario'}
               icon={enviando ? 'progress_activity' : 'person_add'}

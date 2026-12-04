@@ -911,7 +911,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-sm);
-    padding: var(--space-xl) var(--space-lg);
+    padding: var(--space-sm) var(--space-lg) var(--space-xl);
     text-align: center;
 }
 
@@ -922,10 +922,12 @@
     height: 4.5rem;
     border-radius: 50%;
     background: var(--color-surface-container);
-    color: var(--color-tertiary-container);
+    color: var(--color-tertiary);
 }
 
 .success-icon .material-symbols-outlined { font-size: 40px; }
+
+.success-card h2 { margin: 0; }
 
 .success-card .status-chip { margin-top: var(--space-xs); }
 
@@ -954,7 +956,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-sm);
-    margin-top: var(--space-md);
+    margin-top: var(--space-sm);
 }
 
 .success-actions .btn-submit {
