@@ -98,7 +98,7 @@ export default function RegistroPage() {
 
   return (
     <AuthLayout>
-      <header className="text-center mb-4">
+      <header className={`text-center ${exito ? 'mb-2' : 'mb-4'}`}>
         <div className="mb-2">
           <LogoMark />
         </div>
