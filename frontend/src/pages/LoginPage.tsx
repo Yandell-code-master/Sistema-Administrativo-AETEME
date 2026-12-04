@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import LogoMark from '../components/LogoMark';
 import SystemBadge from '../components/SystemBadge';
@@ -8,29 +9,44 @@ import type { DynamicAlertType } from '../components/DynamicAlert';
 import TextField from '../components/TextField';
 import PasswordField from '../components/PasswordField';
 import SubmitButton from '../components/SubmitButton';
-import PolicyNote from '../components/PolicyNote';
 import FooterInstitucional from '../components/FooterInstitucional';
-import { validatePassword } from '../lib/passwordPolicy';
 
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [alertType, setAlertType] = useState<DynamicAlertType | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAlertType(null);
 
-    if (!email.trim() || !password) {
+    const correo = email.trim();
+    if (!correo || !password) {
       setAlertType('invalid');
       return;
     }
 
-    if (!validatePassword(password)) {
-      setAlertType('weakPassword');
-      return;
-    }
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo, contrasena: password }),
+      });
 
-    setAlertType('success');
+      if (response.ok) {
+        navigate('/');
+        return;
+      }
+
+      setAlertType(response.status === 401 ? 'invalid' : 'error');
+    } catch {
+      setAlertType('error');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -61,7 +77,7 @@ export default function LoginPage() {
           value={email}
           onChange={setEmail}
           icon="alternate_email"
-          placeholder="usuario@aeteme.cr"
+          placeholder="usuario@gmail.com"
           autoComplete="email"
           required
         />
@@ -74,15 +90,12 @@ export default function LoginPage() {
           placeholder="••••••••••••"
           autoComplete="current-password"
           required
-          minLength={8}
         />
 
         <div className="pt-1">
-          <SubmitButton />
+          <SubmitButton disabled={isSubmitting} />
         </div>
       </form>
-
-      <PolicyNote />
 
       <FooterInstitucional />
     </AuthLayout>

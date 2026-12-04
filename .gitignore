@@ -7,6 +7,7 @@ obj/
 Properties/
 
 # Frontend (Vite / Node)
+# Cuando no se le pone un slash al principio se ignora cualquier carpeta node_modules que este dentro del repo
 node_modules/
 dist/
 *.local
@@ -21,7 +22,10 @@ dist/
 **/*.md
 **/*.docx
 
-./opencode.jsonc
-
 # Skills de OpenCode compartidas por el equipo
 .opencode/skills/**/*.md
+
+opencode.jsonc
+
+.postman
+postman

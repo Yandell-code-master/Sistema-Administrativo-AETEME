@@ -5,18 +5,11 @@ const ALERTS = {
     title: 'Fallo de Autenticación',
     message: 'El correo o la contraseña no son correctos. Verifique y vuelva a intentar.',
   },
-  weakPassword: {
+  error: {
     variant: 'alert-error',
-    icon: 'lock',
-    title: 'Contraseña débil',
-    message:
-      'La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, un número y un símbolo.',
-  },
-  success: {
-    variant: 'alert-success',
-    icon: 'check_circle',
-    title: 'Acceso Concedido',
-    message: 'Credenciales verificadas. Redirigiendo a la consola administrativa de AETEME...',
+    icon: 'error',
+    title: 'Error de conexión',
+    message: 'No se pudo iniciar sesión. Intente de nuevo.',
   },
 } as const;
 

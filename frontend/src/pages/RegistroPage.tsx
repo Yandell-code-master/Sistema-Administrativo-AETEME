@@ -240,7 +240,7 @@ export default function RegistroPage() {
                 type="email"
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
-                placeholder="usuario@aeteme.cr"
+                placeholder="usuario@gmail.com"
                 required
                 autoComplete="email"
                 aria-describedby="ayudaCorreo"
