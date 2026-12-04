@@ -86,25 +86,6 @@ export default function NoticiasPage() {
 
   return (
     <AdminLayout>
-      <nav className="breadcrumb-aeteme text-label-sm" aria-label="Ruta de navegación">
-        <Link to="/">
-          <span className="material-symbols-outlined" aria-hidden="true">
-            home
-          </span>
-          Consola AETEME
-        </Link>
-        <span className="material-symbols-outlined breadcrumb-sep" aria-hidden="true">
-          chevron_right
-        </span>
-        <span>Gestión de Contenido</span>
-        <span className="material-symbols-outlined breadcrumb-sep" aria-hidden="true">
-          chevron_right
-        </span>
-        <span className="breadcrumb-current" aria-current="page">
-          Noticias Deportivas
-        </span>
-      </nav>
-
       <div className="page-head">
         <div className="page-head-text">
           <h1 className="text-headline-xl text-on-surface">Noticias Deportivas</h1>
