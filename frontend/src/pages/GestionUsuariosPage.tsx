@@ -68,25 +68,6 @@ export default function GestionUsuariosPage() {
 
   return (
     <AdminLayout>
-      <nav className="breadcrumb-aeteme text-label-sm" aria-label="Ruta de navegación">
-        <a href="/">
-          <span className="material-symbols-outlined" aria-hidden="true">
-            home
-          </span>
-          Consola AETEME
-        </a>
-        <span className="material-symbols-outlined breadcrumb-sep" aria-hidden="true">
-          chevron_right
-        </span>
-        <span>Subsistema Operativo</span>
-        <span className="material-symbols-outlined breadcrumb-sep" aria-hidden="true">
-          chevron_right
-        </span>
-        <span className="breadcrumb-current" aria-current="page">
-          Gestión de Usuarios
-        </span>
-      </nav>
-
       <div className="page-head">
         <div className="page-head-text">
           <h1 className="text-headline-xl text-on-surface">Gestión de Usuarios</h1>
