@@ -376,8 +376,6 @@
     color: var(--color-primary);
 }
 
-/* En tema oscuro --color-error es un rojo oscuro pensado para fondos (1.5:1 como texto). */
-.noticia-editor .input-feedback-error { color: var(--color-on-error-container); }
 
 /* Campos que no llevan ícono lateral. */
 .form-control-aeteme--area {
