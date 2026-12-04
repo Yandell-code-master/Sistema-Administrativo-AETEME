@@ -135,7 +135,7 @@ export default function NoticiasPage() {
         </div>
       </section>
 
-      <section className="panel-card" aria-labelledby="tituloTablaNoticias">
+      <section aria-labelledby="tituloTablaNoticias">
         <h2 className="visually-hidden" id="tituloTablaNoticias">
           Listado de noticias
         </h2>
@@ -245,178 +245,180 @@ export default function NoticiasPage() {
           </button>
         </div>
 
-        <div className="table-scroll">
-          <table className="admin-table">
-            <caption className="visually-hidden">Noticias registradas en AETEME</caption>
-            <thead>
-              <tr className="text-label-sm">
-                <th scope="col">Noticia</th>
-                <th scope="col" className="col-categoria">
-                  Categoría
-                </th>
-                <th scope="col">Estado</th>
-                <th scope="col" className="col-fecha">
-                  Publicación
-                </th>
-                <th scope="col" className="text-end">
-                  Acciones
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center text-body-sm text-on-surface-variant p-4">
-                    Ninguna noticia coincide con los filtros aplicados.
-                  </td>
+        <div className="panel-card">
+          <div className="table-scroll">
+            <table className="admin-table">
+              <caption className="visually-hidden">Noticias registradas en AETEME</caption>
+              <thead>
+                <tr className="text-label-sm">
+                  <th scope="col">Noticia</th>
+                  <th scope="col" className="col-categoria">
+                    Categoría
+                  </th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" className="col-fecha">
+                    Publicación
+                  </th>
+                  <th scope="col" className="text-end">
+                    Acciones
+                  </th>
                 </tr>
-              ) : (
-                visibles.map((noticia) => {
-                  const inactiva = !noticia.activo;
-                  const fecha = noticia.fechaPublicacion
-                    ? formatearFecha(noticia.fechaPublicacion)
-                    : null;
-                  return (
-                    <tr key={noticia.id} className={inactiva ? 'noticia-row--inactive' : undefined}>
-                      <td>
-                        <div className="noticia-cell">
-                          <span className="noticia-thumb" aria-hidden="true">
-                            {noticia.imagenUrl ? (
-                              <img src={noticia.imagenUrl} alt="" />
-                            ) : (
-                              <span className="material-symbols-outlined">newspaper</span>
-                            )}
-                          </span>
-                          <div className="noticia-text">
-                            <span className="noticia-title" title={noticia.titulo}>
-                              {noticia.titulo}
+              </thead>
+              <tbody>
+                {visibles.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center text-body-sm text-on-surface-variant p-4">
+                      Ninguna noticia coincide con los filtros aplicados.
+                    </td>
+                  </tr>
+                ) : (
+                  visibles.map((noticia) => {
+                    const inactiva = !noticia.activo;
+                    const fecha = noticia.fechaPublicacion
+                      ? formatearFecha(noticia.fechaPublicacion)
+                      : null;
+                    return (
+                      <tr key={noticia.id} className={inactiva ? 'noticia-row--inactive' : undefined}>
+                        <td>
+                          <div className="noticia-cell">
+                            <span className="noticia-thumb" aria-hidden="true">
+                              {noticia.imagenUrl ? (
+                                <img src={noticia.imagenUrl} alt="" />
+                              ) : (
+                                <span className="material-symbols-outlined">newspaper</span>
+                              )}
                             </span>
-                            <span className="noticia-excerpt text-body-sm">
-                              {crearExtracto(noticia.cuerpo)}
-                            </span>
-                            {/* En pantallas medianas, la categoría y la fecha se muestran en esta línea. */}
-                            <span className="noticia-meta text-body-sm">
-                              {noticia.categoria} · {fecha ?? 'Sin fecha'}
-                            </span>
+                            <div className="noticia-text">
+                              <span className="noticia-title" title={noticia.titulo}>
+                                {noticia.titulo}
+                              </span>
+                              <span className="noticia-excerpt text-body-sm">
+                                {crearExtracto(noticia.cuerpo)}
+                              </span>
+                              {/* En pantallas medianas, la categoría y la fecha se muestran en esta línea. */}
+                              <span className="noticia-meta text-body-sm">
+                                {noticia.categoria} · {fecha ?? 'Sin fecha'}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="col-categoria">
-                        <span className="category-pill text-label-sm">{noticia.categoria}</span>
-                      </td>
-                      <td>
-                        <NoticiaEstadoChip estado={estadoVisible(noticia)} />
-                      </td>
-                      <td className="col-fecha fecha-cell text-body-md">
-                        {fecha ?? <span className="text-on-surface-variant">Sin fecha</span>}
-                      </td>
-                      <td className="text-end">
-                        <div className="row-actions">
-                          {inactiva ? (
+                        </td>
+                        <td className="col-categoria">
+                          <span className="category-pill text-label-sm">{noticia.categoria}</span>
+                        </td>
+                        <td>
+                          <NoticiaEstadoChip estado={estadoVisible(noticia)} />
+                        </td>
+                        <td className="col-fecha fecha-cell text-body-md">
+                          {fecha ?? <span className="text-on-surface-variant">Sin fecha</span>}
+                        </td>
+                        <td className="text-end">
+                          <div className="row-actions">
+                            {inactiva ? (
+                              <button
+                                type="button"
+                                className="btn-icon-aeteme"
+                                disabled
+                                title="Una noticia desactivada no puede modificarse"
+                                aria-label={`Editar «${noticia.titulo}» (no disponible: noticia desactivada)`}
+                              >
+                                <span className="material-symbols-outlined" aria-hidden="true">
+                                  edit
+                                </span>
+                              </button>
+                            ) : (
+                              <Link
+                                className="btn-icon-aeteme"
+                                to={`/noticias/${noticia.id}/editar`}
+                                title={`Editar «${noticia.titulo}»`}
+                                aria-label={`Editar «${noticia.titulo}»`}
+                              >
+                                <span className="material-symbols-outlined" aria-hidden="true">
+                                  edit
+                                </span>
+                              </Link>
+                            )}
                             <button
                               type="button"
                               className="btn-icon-aeteme"
-                              disabled
-                              title="Una noticia desactivada no puede modificarse"
-                              aria-label={`Editar «${noticia.titulo}» (no disponible: noticia desactivada)`}
+                              disabled={inactiva}
+                              title="Descargar en PDF"
+                              aria-label={`Descargar «${noticia.titulo}» en PDF`}
+                              onClick={() => descargarPdf(noticia)}
                             >
                               <span className="material-symbols-outlined" aria-hidden="true">
-                                edit
+                                picture_as_pdf
                               </span>
                             </button>
-                          ) : (
-                            <Link
-                              className="btn-icon-aeteme"
-                              to={`/noticias/${noticia.id}/editar`}
-                              title={`Editar «${noticia.titulo}»`}
-                              aria-label={`Editar «${noticia.titulo}»`}
+                            <button
+                              type="button"
+                              className="btn-icon-danger"
+                              disabled={inactiva}
+                              title={inactiva ? 'Noticia ya desactivada' : 'Desactivar noticia'}
+                              aria-label={
+                                inactiva
+                                  ? `«${noticia.titulo}» ya está desactivada`
+                                  : `Desactivar «${noticia.titulo}»`
+                              }
+                              onClick={() => setDestino(noticia)}
                             >
                               <span className="material-symbols-outlined" aria-hidden="true">
-                                edit
+                                visibility_off
                               </span>
-                            </Link>
-                          )}
-                          <button
-                            type="button"
-                            className="btn-icon-aeteme"
-                            disabled={inactiva}
-                            title="Descargar en PDF"
-                            aria-label={`Descargar «${noticia.titulo}» en PDF`}
-                            onClick={() => descargarPdf(noticia)}
-                          >
-                            <span className="material-symbols-outlined" aria-hidden="true">
-                              picture_as_pdf
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-icon-danger"
-                            disabled={inactiva}
-                            title={inactiva ? 'Noticia ya desactivada' : 'Desactivar noticia'}
-                            aria-label={
-                              inactiva
-                                ? `«${noticia.titulo}» ya está desactivada`
-                                : `Desactivar «${noticia.titulo}»`
-                            }
-                            onClick={() => setDestino(noticia)}
-                          >
-                            <span className="material-symbols-outlined" aria-hidden="true">
-                              visibility_off
-                            </span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
 
-        {filtradas.length > 0 ? (
-          <div className="panel-footer text-body-sm">
-            <span>
-              Mostrando {inicio + 1} a {inicio + visibles.length} de {filtradas.length} noticias
-            </span>
-            <nav className="pager" aria-label="Paginación del listado de noticias">
-              <button
-                type="button"
-                className="pager-btn"
-                aria-label="Página anterior"
-                disabled={paginaActual === 1}
-                onClick={() => setPagina(paginaActual - 1)}
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  chevron_left
-                </span>
-              </button>
-              {Array.from({ length: totalPaginas }, (_, indice) => indice + 1).map((numero) => (
+          {filtradas.length > 0 ? (
+            <div className="panel-footer text-body-sm">
+              <span>
+                Mostrando {inicio + 1} a {inicio + visibles.length} de {filtradas.length} noticias
+              </span>
+              <nav className="pager" aria-label="Paginación del listado de noticias">
                 <button
-                  key={numero}
                   type="button"
                   className="pager-btn"
-                  aria-label={`Página ${numero}`}
-                  aria-current={numero === paginaActual ? 'page' : undefined}
-                  onClick={() => setPagina(numero)}
+                  aria-label="Página anterior"
+                  disabled={paginaActual === 1}
+                  onClick={() => setPagina(paginaActual - 1)}
                 >
-                  {numero}
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    chevron_left
+                  </span>
                 </button>
-              ))}
-              <button
-                type="button"
-                className="pager-btn"
-                aria-label="Página siguiente"
-                disabled={paginaActual === totalPaginas}
-                onClick={() => setPagina(paginaActual + 1)}
-              >
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  chevron_right
-                </span>
-              </button>
-            </nav>
-          </div>
-        ) : null}
+                {Array.from({ length: totalPaginas }, (_, indice) => indice + 1).map((numero) => (
+                  <button
+                    key={numero}
+                    type="button"
+                    className="pager-btn"
+                    aria-label={`Página ${numero}`}
+                    aria-current={numero === paginaActual ? 'page' : undefined}
+                    onClick={() => setPagina(numero)}
+                  >
+                    {numero}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="pager-btn"
+                  aria-label="Página siguiente"
+                  disabled={paginaActual === totalPaginas}
+                  onClick={() => setPagina(paginaActual + 1)}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    chevron_right
+                  </span>
+                </button>
+              </nav>
+            </div>
+          ) : null}
+        </div>
       </section>
 
       <ConfirmDialog
