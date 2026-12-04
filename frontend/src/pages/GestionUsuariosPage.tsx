@@ -178,7 +178,6 @@ export default function GestionUsuariosPage() {
       <ConfirmDialog
         open={destino !== null}
         title={`Dar de baja a ${destino?.nombre ?? ''}`}
-        description="La cuenta se desactivará y sus tokens se revocarán. El historial se conserva (eliminación lógica)."
         confirmLabel="Dar de baja"
         onConfirm={confirmarBaja}
         onClose={() => setDestino(null)}
