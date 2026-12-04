@@ -5,13 +5,6 @@ const ALERTS = {
     title: 'Fallo de Autenticación',
     message: 'El correo o la contraseña no son correctos. Verifique y vuelva a intentar.',
   },
-  weakPassword: {
-    variant: 'alert-error',
-    icon: 'lock',
-    title: 'Contraseña débil',
-    message:
-      'La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, un número y un símbolo.',
-  },
 } as const;
 
 export type DynamicAlertType = keyof typeof ALERTS;
