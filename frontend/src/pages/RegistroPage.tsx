@@ -288,11 +288,13 @@ export default function RegistroPage() {
             <a
               className="btn-aeteme-secondary text-label-md"
               href="/usuarios/gestion-usuarios.html"
+              title="Volver a Gestión de Usuarios"
+              aria-label="Volver a Gestión de Usuarios"
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 arrow_back
               </span>
-              <span>Volver a Gestión de Usuarios</span>
+              <span>Volver</span>
             </a>
             <SubmitButton
               label={enviando ? 'Creando…' : 'Registrar usuario'}
