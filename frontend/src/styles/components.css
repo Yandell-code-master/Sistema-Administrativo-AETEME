@@ -7,6 +7,7 @@
 .text-headline-lg { font-size: var(--font-size-headline-lg); line-height: var(--line-height-headline-lg); font-weight: var(--font-weight-headline-lg); }
 .text-headline-md { font-size: var(--font-size-headline-md); line-height: var(--line-height-headline-md); font-weight: var(--font-weight-headline-md); letter-spacing: -0.01em; }
 .text-headline-sm { font-size: var(--font-size-headline-sm); line-height: var(--line-height-headline-sm); font-weight: var(--font-weight-headline-sm); }
+.text-body-lg { font-size: var(--font-size-body-lg); line-height: var(--line-height-body-lg); font-weight: var(--font-weight-body-lg); }
 .text-body-md { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-body-md); }
 .text-body-sm { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); font-weight: var(--font-weight-body-sm); }
 .text-label-lg { font-size: var(--font-size-label-lg); line-height: var(--line-height-label-lg); font-weight: var(--font-weight-label-lg); }
@@ -130,6 +131,12 @@
 .alert-error { background: var(--color-error-container); color: var(--color-on-error-container); }
 .alert-error .alert-icon { color: var(--color-error); }
 
+.alert-neutral { background: var(--color-surface-container-high); color: var(--color-on-surface); }
+.alert-neutral .alert-icon { color: var(--color-secondary); }
+
+.alert-primary { background: var(--color-surface-container); color: var(--color-on-surface); }
+.alert-primary .alert-icon { color: var(--color-primary); }
+
 .alert-success { background: var(--color-surface-container-high); color: var(--color-on-surface); }
 .alert-success .alert-icon { color: var(--color-tertiary-fixed-dim); }
 
@@ -190,6 +197,21 @@
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-primary) 25%, transparent);
 }
 
+.input-badge {
+    position: absolute;
+    right: 0.625rem;
+    font-size: 18px;
+    color: var(--color-tertiary-fixed-dim);
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Oculta el revelado/limpieza nativa del navegador para evitar duplicado con .btn-toggle-password. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
 .btn-toggle-password {
     position: absolute;
     right: 0.375rem;
@@ -207,6 +229,21 @@
 
 .btn-toggle-password:hover { color: var(--color-on-surface); background: var(--color-surface-container-low); }
 .btn-toggle-password .material-symbols-outlined { font-size: 20px; line-height: 1; }
+
+.link-primary {
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
+    font-size: var(--font-size-label-sm);
+    line-height: var(--line-height-label-sm);
+    font-weight: var(--font-weight-label-sm);
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.2s;
+}
+
+.link-primary:hover { color: var(--color-primary-container); }
+
 
 /* ---- Botón primario con acento rojo lateral ---- */
 .btn-submit {
@@ -321,7 +358,8 @@
 
 /* ---- Foco visible para inputs ---- */
 .form-control-aeteme:focus-visible,
-.btn-toggle-password:focus-visible {
+.btn-toggle-password:focus-visible,
+.link-primary:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 1px;
 }
