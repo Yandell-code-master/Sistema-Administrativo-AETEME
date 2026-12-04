@@ -106,40 +106,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               Patrocinadores
             </a>
 
-            <span className="sidebar-group-label text-label-sm">Alianzas &amp; Sistemas</span>
-            <a
-              className="sidebar-link sidebar-link--between"
-              href="#"
-              rel="noreferrer"
-              target="_blank"
-            >
-              <span className="d-flex align-items-center gap-2">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  groups
-                </span>
-                CheerSquad
-              </span>
-              <span className="material-symbols-outlined sidebar-lock" aria-hidden="true">
-                open_in_new
-              </span>
-            </a>
-            <a
-              className="sidebar-link sidebar-link--between"
-              href="#"
-              rel="noreferrer"
-              target="_blank"
-            >
-              <span className="d-flex align-items-center gap-2">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  sports_score
-                </span>
-                TTplayBook
-              </span>
-              <span className="material-symbols-outlined sidebar-lock" aria-hidden="true">
-                open_in_new
-              </span>
-            </a>
-
             <span className="sidebar-group-label text-label-sm">Cuenta</span>
             <a className="sidebar-link" href="#">
               <span className="material-symbols-outlined" aria-hidden="true">
