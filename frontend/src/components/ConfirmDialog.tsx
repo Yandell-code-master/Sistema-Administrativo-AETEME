@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 interface ConfirmDialogProps {
   open: boolean;
   title: string;
-  description: string;
+  description?: string;
   confirmLabel?: string;
   icon?: string;
   note?: string;
@@ -13,15 +13,15 @@ interface ConfirmDialogProps {
 }
 
 /* Modal genérico de confirmación que usa <dialog> nativo (estilo .confirm-dialog).
-   `icon`, `note` y `confirmIcon` son opcionales: sin ellos conserva el texto y los íconos
-   de la baja de usuarios. */
+   `description`, `note`, `icon` y `confirmIcon` son opcionales: la descripción y el aviso
+   solo se renderizan cuando llegan por props. */
 export default function ConfirmDialog({
   open,
   title,
   description,
   confirmLabel = 'Confirmar',
   icon = 'warning',
-  note = 'La baja es lógica: la cuenta y su historial quedan registrados, pero el acceso se bloquea de forma permanente.',
+  note,
   confirmIcon = 'person_off',
   onConfirm,
   onClose,
@@ -41,7 +41,7 @@ export default function ConfirmDialog({
       className="confirm-dialog"
       ref={dialogRef}
       aria-labelledby="tituloConfirmDialog"
-      aria-describedby="descripcionConfirmDialog"
+      aria-describedby={description ? 'descripcionConfirmDialog' : undefined}
       onClose={onClose}
       onClick={(evento) => {
         if (evento.target === dialogRef.current) onClose();
@@ -70,17 +70,21 @@ export default function ConfirmDialog({
             <h2 className="confirm-dialog-title text-headline-md" id="tituloConfirmDialog">
               {title}
             </h2>
-            <p className="confirm-dialog-desc text-body-md" id="descripcionConfirmDialog">
-              {description}
-            </p>
+            {description ? (
+              <p className="confirm-dialog-desc text-body-md" id="descripcionConfirmDialog">
+                {description}
+              </p>
+            ) : null}
           </div>
         </div>
-        <div className="confirm-dialog-note text-body-sm">
-          <span className="material-symbols-outlined" aria-hidden="true">
-            info
-          </span>
-          <span>{note}</span>
-        </div>
+        {note ? (
+          <div className="confirm-dialog-note text-body-sm">
+            <span className="material-symbols-outlined" aria-hidden="true">
+              info
+            </span>
+            <span>{note}</span>
+          </div>
+        ) : null}
       </div>
 
       <div className="confirm-dialog-footer">
