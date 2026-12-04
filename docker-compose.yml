@@ -37,6 +37,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "${POSTGRES_PORT}:5432"
+    # Aqui solamente declaramos adonde se montara el volumen aeteme_pg_data, pero no lo creamos en este momento sino hasta abajo en volumes.
     volumes:
       - aeteme_pg_data:/var/lib/postgresql/data
     healthcheck:

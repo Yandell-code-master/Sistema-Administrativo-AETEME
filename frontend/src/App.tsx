@@ -8,7 +8,16 @@ import NoticiaFormPage from './pages/NoticiaFormPage';
 
 export default function App() {
   return (
+
+    /* Este componente cambia el estado de la aplicacion, mas especificamente la ruta en donde se esta actualmente cuando se hace un cambio de estado
+    de un componente todos los que dependan del mismo se vuelven a recargar para que puedan obtener esos nuevos datos.
+    */
     <BrowserRouter>
+
+      {/*
+      Este otro componente lo que hace es obtiene el context o estado del BrowserRouter y mira cual es la ruta actual y dependiendo de eso 
+      va a renderizar un componente u otro.
+      */}
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
