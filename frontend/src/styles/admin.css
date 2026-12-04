@@ -393,8 +393,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-md);
-    padding: var(--space-md);
-    background: var(--color-background);
+    padding: 0 0 var(--space-md);
 }
 
 .search-field {

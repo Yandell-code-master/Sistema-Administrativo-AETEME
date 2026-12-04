@@ -82,7 +82,7 @@ export default function GestionUsuariosPage() {
         </div>
       </div>
 
-      <section className="panel-card" aria-labelledby="tituloTablaUsuarios">
+      <section aria-labelledby="tituloTablaUsuarios">
         <h2 className="visually-hidden" id="tituloTablaUsuarios">
           Listado de usuarios administrativos
         </h2>
@@ -107,69 +107,71 @@ export default function GestionUsuariosPage() {
           </div>
         </div>
 
-        <div className="table-scroll">
-          <table className="admin-table">
-            <caption className="visually-hidden">
-              Cuentas administrativas registradas en AETEME
-            </caption>
-            <thead>
-              <tr className="text-label-sm">
-                <th scope="col">Nombre</th>
-                <th scope="col">Correo</th>
-                <th scope="col" className="text-end">
-                  Acciones
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="text-center text-body-sm text-on-surface-variant p-4">
-                    {termino.trim()
-                      ? 'Ningún usuario coincide con la búsqueda.'
-                      : 'No hay usuarios registrados.'}
-                  </td>
+        <div className="panel-card">
+          <div className="table-scroll">
+            <table className="admin-table">
+              <caption className="visually-hidden">
+                Cuentas administrativas registradas en AETEME
+              </caption>
+              <thead>
+                <tr className="text-label-sm">
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Correo</th>
+                  <th scope="col" className="text-end">
+                    Acciones
+                  </th>
                 </tr>
-              ) : (
-                filtrados.map((usuario) => (
-                  <tr
-                    key={usuario.id}
-                    className="user-row"
-                    data-nombre={usuario.nombre}
-                    data-correo={usuario.correo}
-                  >
-                    <td>
-                      <div className="user-cell">
-                        <span className="user-avatar user-avatar--soft" aria-hidden="true">
-                          {usuario.avatar}
-                        </span>
-                        <span className="user-name text-on-surface">{usuario.nombre}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <a className="user-email text-body-md" href={`mailto:${usuario.correo}`}>
-                        {usuario.correo}
-                      </a>
-                    </td>
-                    <td className="text-end action-cell">
-                      <button
-                        type="button"
-                        className="btn-icon-danger js-baja"
-                        data-usuario={usuario.nombre}
-                        title={`Dar de baja a ${usuario.nombre}`}
-                        aria-label={`Dar de baja a ${usuario.nombre}`}
-                        onClick={() => setDestino(usuario)}
-                      >
-                        <span className="material-symbols-outlined" aria-hidden="true">
-                          delete
-                        </span>
-                      </button>
+              </thead>
+              <tbody>
+                {filtrados.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="text-center text-body-sm text-on-surface-variant p-4">
+                      {termino.trim()
+                        ? 'Ningún usuario coincide con la búsqueda.'
+                        : 'No hay usuarios registrados.'}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  filtrados.map((usuario) => (
+                    <tr
+                      key={usuario.id}
+                      className="user-row"
+                      data-nombre={usuario.nombre}
+                      data-correo={usuario.correo}
+                    >
+                      <td>
+                        <div className="user-cell">
+                          <span className="user-avatar user-avatar--soft" aria-hidden="true">
+                            {usuario.avatar}
+                          </span>
+                          <span className="user-name text-on-surface">{usuario.nombre}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <a className="user-email text-body-md" href={`mailto:${usuario.correo}`}>
+                          {usuario.correo}
+                        </a>
+                      </td>
+                      <td className="text-end action-cell">
+                        <button
+                          type="button"
+                          className="btn-icon-danger js-baja"
+                          data-usuario={usuario.nombre}
+                          title={`Dar de baja a ${usuario.nombre}`}
+                          aria-label={`Dar de baja a ${usuario.nombre}`}
+                          onClick={() => setDestino(usuario)}
+                        >
+                          <span className="material-symbols-outlined" aria-hidden="true">
+                            delete
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
