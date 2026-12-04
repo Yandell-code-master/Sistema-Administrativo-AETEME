@@ -68,12 +68,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </span>
               <span className="sidebar-link-dot" aria-hidden="true" />
             </NavLink>
-            <NavLink to="/registro" className={linkClass} onClick={() => setIsOpen(false)}>
-              <span className="material-symbols-outlined" aria-hidden="true">
-                person_add
-              </span>
-              Registrar usuario
-            </NavLink>
             <a className="sidebar-link sidebar-link--between" href="#">
               <span className="d-flex align-items-center gap-2">
                 <span className="material-symbols-outlined" aria-hidden="true">

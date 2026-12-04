@@ -86,22 +86,6 @@ export default function GestionUsuariosPage() {
         </div>
       </div>
 
-      <section className="advisory-banner" aria-label="Control de accesos institucionales">
-        <div className="advisory-icon">
-          <span className="material-symbols-outlined" aria-hidden="true">
-            verified_user
-          </span>
-        </div>
-        <div>
-          <span className="advisory-title text-label-md">Control de Accesos Institucionales</span>
-          <p className="text-body-md">
-            Como <strong>SuperAdministrador</strong>, usted tiene la facultad exclusiva de registrar
-            administradores y gestionar estados de cuentas activas en la Asociación Esparzana de
-            Tenis de Mesa.
-          </p>
-        </div>
-      </section>
-
       <section className="panel-card" aria-labelledby="tituloTablaUsuarios">
         <h2 className="visually-hidden" id="tituloTablaUsuarios">
           Listado de usuarios administrativos
