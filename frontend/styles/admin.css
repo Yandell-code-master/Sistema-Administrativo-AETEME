@@ -95,7 +95,7 @@
 .sidebar-badge {
     padding: 1px 6px;
     border-radius: var(--radius-full);
-    background: var(--color-surface-container-highest);
+    background: transparent;
     color: var(--color-primary);
     font-size: 10px;
     font-weight: 700;
@@ -243,10 +243,18 @@
 .admin-user-role {
     padding: 1px 8px;
     border-radius: var(--radius-full);
-    background: var(--color-surface-container-high);
+    background: transparent;
     color: var(--color-primary);
     font-size: 10px;
     font-weight: 700;
+}
+
+/* En tema oscuro el rojo primario no contrasta con el fondo del header/sidebar:
+   se aclara para mantener la identidad de color sin perder legibilidad. */
+.dark .admin-user-role,
+.dark .sidebar-badge {
+    background: transparent;
+    color: color-mix(in oklch, var(--primary) 45%, white);
 }
 
 .admin-avatar {
