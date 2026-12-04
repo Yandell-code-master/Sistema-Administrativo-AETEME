@@ -46,5 +46,13 @@ services:
       retries: 10
       start_period: 15s
 
+  # Esto es para un interfaz para poder ver la base de datos desde el navegador, no es necesario para el funcionamiento de la aplicación.
+  adminer:
+    image: adminer
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
+
 volumes:
   aeteme_pg_data:
