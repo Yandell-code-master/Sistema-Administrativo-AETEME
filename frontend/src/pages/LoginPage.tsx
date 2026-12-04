@@ -16,16 +16,37 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [alertType, setAlertType] = useState<DynamicAlertType | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAlertType(null);
 
-    if (!email.trim() || !password) {
+    const correo = email.trim();
+    if (!correo || !password) {
       setAlertType('invalid');
       return;
     }
 
-    navigate('/');
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo, contrasena: password }),
+      });
+
+      if (response.ok) {
+        navigate('/');
+        return;
+      }
+
+      setAlertType(response.status === 401 ? 'invalid' : 'error');
+    } catch {
+      setAlertType('error');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -72,7 +93,7 @@ export default function LoginPage() {
         />
 
         <div className="pt-1">
-          <SubmitButton />
+          <SubmitButton disabled={isSubmitting} />
         </div>
       </form>
 

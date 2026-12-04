@@ -5,6 +5,12 @@ const ALERTS = {
     title: 'Fallo de Autenticación',
     message: 'El correo o la contraseña no son correctos. Verifique y vuelva a intentar.',
   },
+  error: {
+    variant: 'alert-error',
+    icon: 'error',
+    title: 'Error de conexión',
+    message: 'No se pudo iniciar sesión. Intente de nuevo.',
+  },
 } as const;
 
 export type DynamicAlertType = keyof typeof ALERTS;
