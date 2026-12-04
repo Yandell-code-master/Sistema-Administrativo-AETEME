@@ -927,6 +927,8 @@
 
 .success-icon .material-symbols-outlined { font-size: 40px; }
 
+.success-card h2 { margin: 0; }
+
 .success-card .status-chip { margin-top: var(--space-xs); }
 
 .success-note {
