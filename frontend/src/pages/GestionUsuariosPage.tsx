@@ -71,10 +71,6 @@ export default function GestionUsuariosPage() {
       <div className="page-head">
         <div className="page-head-text">
           <h1 className="text-headline-xl text-on-surface">Gestión de Usuarios</h1>
-          <p className="page-subtitle text-body-md">
-            Administración centralizada, control estricto de roles jerárquicos y estados de acceso
-            federado para el equipo de gestión de la Asociación Esparzana de Tenis de Mesa (AETEME).
-          </p>
         </div>
         <div>
           <Link className="btn-aeteme-primary text-label-lg" to="/registro">
