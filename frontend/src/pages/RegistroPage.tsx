@@ -34,6 +34,7 @@ export default function RegistroPage() {
   const [enviando, setEnviando] = useState(false);
   const [exito, setExito] = useState<{ nombre: string; correo: string } | null>(null);
   const [toast, setToast] = useState<{ message: string; icon: string } | null>(null);
+  const confirmadas = password !== '' && confirmPassword !== '' && password === confirmPassword;
 
   function validar(): boolean {
     const siguiente: Record<Campo, string> = { nombre: '', correo: '', password: '', confirm: '' };
@@ -50,10 +51,10 @@ export default function RegistroPage() {
     else if (!PATRON_CORREO.test(correoLimpio))
       siguiente.correo = 'Ingrese una dirección de correo válida.';
 
-    if (!password) siguiente.password = 'La contraseña provisional es obligatoria.';
+    if (!password) siguiente.password = 'La contraseña es obligatoria.';
     else if (!validatePassword(password)) siguiente.password = INVALID_PASSWORD_MESSAGE;
 
-    if (!confirmPassword) siguiente.confirm = 'Debe confirmar la contraseña provisional.';
+    if (!confirmPassword) siguiente.confirm = 'Debe confirmar la contraseña.';
     else if (password !== confirmPassword)
       siguiente.confirm = 'Las contraseñas no coinciden. Verifique ambas claves.';
 
@@ -137,7 +138,7 @@ export default function RegistroPage() {
             </span>
             <span>
               El enlace expira en 24 horas y solo puede usarse una vez. El nuevo usuario no podrá
-              iniciar sesión hasta verificarlo y cambiar su clave provisional.
+              iniciar sesión hasta verificar su cuenta.
             </span>
           </div>
 
@@ -250,10 +251,13 @@ export default function RegistroPage() {
           <div className="form-group-aeteme">
             <PasswordField
               id="inputPassword"
-              label="Contraseña provisional"
+              label="Contraseña"
               value={password}
-              onChange={setPassword}
-              placeholder="Ingrese contraseña provisional"
+              onChange={(v) => {
+                setPassword(v);
+                if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
+              }}
+              placeholder="Ingrese su contraseña"
               autoComplete="new-password"
               required
               minLength={8}
@@ -269,15 +273,22 @@ export default function RegistroPage() {
           <div className="form-group-aeteme">
             <PasswordField
               id="inputConfirmPassword"
-              label="Confirmar contraseña provisional"
+              label="Confirmar contraseña"
               value={confirmPassword}
-              onChange={setConfirmPassword}
-              placeholder="Repita la contraseña provisional"
+              onChange={(v) => {
+                setConfirmPassword(v);
+                if (errors.confirm) setErrors((prev) => ({ ...prev, confirm: '' }));
+              }}
+              placeholder="Repita la contraseña"
               autoComplete="new-password"
               required
               minLength={8}
             />
-            {errors.confirm ? (
+            {confirmadas ? (
+              <p className="input-feedback-success" role="status" aria-live="polite">
+                Las contraseñas coinciden.
+              </p>
+            ) : errors.confirm ? (
               <p className="input-feedback-error" role="alert">
                 {errors.confirm}
               </p>
