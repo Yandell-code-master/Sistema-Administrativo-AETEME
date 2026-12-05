@@ -5,6 +5,8 @@ import RegistroPage from './pages/RegistroPage';
 import GestionUsuariosPage from './pages/GestionUsuariosPage';
 import NoticiasPage from './pages/NoticiasPage';
 import NoticiaFormPage from './pages/NoticiaFormPage';
+import VerificarCorreoPage from './pages/VerificarCorreoPage';
+import RequireSuperAdmin from './components/RequireSuperAdmin';
 
 export default function App() {
   return (
@@ -21,7 +23,15 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/registro" element={<RegistroPage />} />
+        <Route
+          path="/registro"
+          element={
+            <RequireSuperAdmin>
+              <RegistroPage />
+            </RequireSuperAdmin>
+          }
+        />
+        <Route path="/verificar" element={<VerificarCorreoPage />} />
         <Route path="/usuarios" element={<GestionUsuariosPage />} />
         <Route path="/noticias" element={<NoticiasPage />} />
         <Route path="/noticias/nueva" element={<NoticiaFormPage />} />

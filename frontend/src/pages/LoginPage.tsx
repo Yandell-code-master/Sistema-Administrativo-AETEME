@@ -10,6 +10,7 @@ import TextField from '../components/TextField';
 import PasswordField from '../components/PasswordField';
 import SubmitButton from '../components/SubmitButton';
 import FooterInstitucional from '../components/FooterInstitucional';
+import { apiFetch } from '../lib/api';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ correo, contrasena: password }),
@@ -38,6 +39,11 @@ export default function LoginPage() {
 
       if (response.ok) {
         navigate('/');
+        return;
+      }
+
+      if (response.status === 403) {
+        setAlertType('unverified');
         return;
       }
 

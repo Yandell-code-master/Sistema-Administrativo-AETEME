@@ -9,16 +9,28 @@ import SubmitButton from '../components/SubmitButton';
 import PasswordStrengthMeter from '../components/PasswordStrengthMeter';
 import Toast from '../components/Toast';
 import { validatePassword, INVALID_PASSWORD_MESSAGE } from '../lib/passwordPolicy';
+import { apiFetch, leerMensajeError } from '../lib/api';
 
 const CAMPO = ['nombre', 'correo', 'password', 'confirm'] as const;
 type Campo = (typeof CAMPO)[number];
 
 const PATRON_NOMBRE = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s.-]+$/;
 const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DEMORA_ENVIO = 1100;
 
-/* Registro de un nuevo usuario Administrador
-   Usado por el SuperAdministrador desde Mi Perfil — hoy accesible en /registro. */
+interface RegistroExitoso {
+  nombre: string;
+  correo: string;
+  correoEnviado: boolean;
+}
+
+interface RegistroResponse {
+  nombreCompleto: string;
+  correo: string;
+  correoEnviado: boolean;
+}
+
+/* Registro de un nuevo usuario Administrador.
+   Usado por el SuperAdministrador desde Mi Perfil — accesible en /registro. */
 export default function RegistroPage() {
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
@@ -33,7 +45,8 @@ export default function RegistroPage() {
   });
 
   const [enviando, setEnviando] = useState(false);
-  const [exito, setExito] = useState<{ nombre: string; correo: string } | null>(null);
+  const [reenviando, setReenviando] = useState(false);
+  const [exito, setExito] = useState<RegistroExitoso | null>(null);
   const [toast, setToast] = useState<{ message: string; icon: string } | null>(null);
   const confirmadas = password !== '' && confirmPassword !== '' && password === confirmPassword;
 
@@ -73,11 +86,65 @@ export default function RegistroPage() {
     }
 
     setEnviando(true);
-    await new Promise((resolve) => window.setTimeout(resolve, DEMORA_ENVIO));
+    setToast(null);
+    try {
+      const response = await apiFetch('/api/usuarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombreCompleto: nombre.trim(),
+          correo: correo.trim(),
+          contrasena: password,
+        }),
+      });
 
-    setExito({ nombre: nombre.trim(), correo: correo.trim() });
-    setToast({ message: 'Cuenta creada y correo de verificación enviado', icon: 'check_circle' });
-    setEnviando(false);
+      if (response.ok) {
+        const datos = (await response.json()) as RegistroResponse;
+        setExito({
+          nombre: datos.nombreCompleto,
+          correo: datos.correo,
+          correoEnviado: datos.correoEnviado,
+        });
+        setToast({
+          message: datos.correoEnviado
+            ? 'Cuenta creada y correo de verificación enviado'
+            : 'Cuenta creada, pero no se pudo enviar el correo de verificación',
+          icon: datos.correoEnviado ? 'check_circle' : 'warning',
+        });
+        return;
+      }
+
+      const mensaje = await leerMensajeError(response);
+      if (response.status === 409) {
+        setErrors((prev) => ({
+          ...prev,
+          correo: mensaje ?? 'Ya existe una cuenta registrada con ese correo.',
+        }));
+        return;
+      }
+
+      if (response.status === 400) {
+        setToast({
+          message: mensaje ?? 'Revise los datos del formulario e intente de nuevo.',
+          icon: 'error',
+        });
+        return;
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        setToast({
+          message: 'Su sesión no es válida o no tiene permisos para registrar usuarios.',
+          icon: 'error',
+        });
+        return;
+      }
+
+      setToast({ message: mensaje ?? 'No se pudo registrar el usuario.', icon: 'error' });
+    } catch {
+      setToast({ message: 'No se pudo conectar con el servidor.', icon: 'error' });
+    } finally {
+      setEnviando(false);
+    }
   }
 
   function registrarOtro() {
@@ -89,11 +156,35 @@ export default function RegistroPage() {
     setExito(null);
   }
 
-  function reenviarEnlace() {
-    setToast({
-      message: `Enlace reenviado a ${exito?.correo ?? correo}`,
-      icon: 'forward_to_inbox',
-    });
+  async function reenviarEnlace() {
+    if (!exito || reenviando) return;
+
+    setReenviando(true);
+    try {
+      const response = await apiFetch('/api/usuarios/reenviar-verificacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo: exito.correo }),
+      });
+      const mensaje = await leerMensajeError(response);
+
+      if (response.ok) {
+        setToast({
+          message: mensaje ?? `Enlace reenviado a ${exito.correo}`,
+          icon: 'forward_to_inbox',
+        });
+        return;
+      }
+
+      setToast({
+        message: mensaje ?? 'No se pudo reenviar el enlace de verificación.',
+        icon: 'error',
+      });
+    } catch {
+      setToast({ message: 'No se pudo conectar con el servidor.', icon: 'error' });
+    } finally {
+      setReenviando(false);
+    }
   }
 
   return (
@@ -129,7 +220,7 @@ export default function RegistroPage() {
           </span>
 
           <p className="text-body-sm text-on-surface-variant mb-0">
-            Enviamos el enlace de activación a{' '}
+            {exito.correoEnviado ? 'Enviamos el enlace de activación a ' : 'No se pudo enviar el correo de activación a '}
             <strong className="text-primary">{exito.correo}</strong>.
           </p>
 
@@ -164,11 +255,12 @@ export default function RegistroPage() {
               className="btn-aeteme-secondary text-label-md"
               type="button"
               onClick={reenviarEnlace}
+              disabled={reenviando}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
-                forward_to_inbox
+                {reenviando ? 'progress_activity' : 'forward_to_inbox'}
               </span>
-              <span>Reenviar enlace</span>
+              <span>{reenviando ? 'Reenviando…' : 'Reenviar enlace'}</span>
             </button>
           </div>
         </div>
