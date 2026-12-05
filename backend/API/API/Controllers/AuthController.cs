@@ -11,7 +11,10 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [EnableRateLimiting("auth")]
-public sealed class AuthController(AuthService authService, IHostEnvironment environment) : ControllerBase
+public sealed class AuthController(
+    AuthService authService,
+    RegistroService registroService,
+    IHostEnvironment environment) : ControllerBase
 {
     private const string RefreshCookieName = "aeteme_refresh";
     private const string AccessCookieName = "aeteme_access";
@@ -23,13 +26,19 @@ public sealed class AuthController(AuthService authService, IHostEnvironment env
         [FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var resultado = await authService.IniciarSesionAsync(request, cancellationToken);
-        if (resultado is null)
+        if (resultado.Tipo == AuthResultadoTipo.CorreoNoVerificado)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { mensaje = "Debe verificar su correo antes de iniciar sesión." });
+        }
+
+        if (resultado.Tipo != AuthResultadoTipo.Exito || resultado.Datos is null)
         {
             return Unauthorized(new { mensaje = "Correo o contraseña incorrectos." });
         }
 
-        AppendAuthCookies(resultado.AccessToken, resultado.RefreshToken);
-        return Ok(resultado.Response);
+        AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken);
+        return Ok(resultado.Datos.Response);
     }
 
     [HttpPost("renovar")]
@@ -42,14 +51,21 @@ public sealed class AuthController(AuthService authService, IHostEnvironment env
         }
 
         var resultado = await authService.RenovarAsync(token, cancellationToken);
-        if (resultado is null)
+        if (resultado.Tipo == AuthResultadoTipo.CorreoNoVerificado)
+        {
+            DeleteAuthCookies();
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { mensaje = "Debe verificar su correo antes de iniciar sesión." });
+        }
+
+        if (resultado.Tipo != AuthResultadoTipo.Exito || resultado.Datos is null)
         {
             DeleteAuthCookies();
             return Unauthorized(new { mensaje = "La sesión expiró. Inicie sesión nuevamente." });
         }
 
-        AppendAuthCookies(resultado.AccessToken, resultado.RefreshToken);
-        return Ok(resultado.Response);
+        AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken);
+        return Ok(resultado.Datos.Response);
     }
 
     [Authorize]
@@ -85,6 +101,21 @@ public sealed class AuthController(AuthService authService, IHostEnvironment env
         }
 
         return Ok(usuario);
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-verificacion")]
+    [HttpPost("verificar")]
+    public async Task<IActionResult> VerificarCorreo(
+        [FromBody] VerificarCorreoRequest request, CancellationToken cancellationToken)
+    {
+        var resultado = await registroService.VerificarCorreoAsync(request.Token, cancellationToken);
+        if (!resultado.Ok)
+        {
+            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
+        }
+
+        return Ok(new { mensaje = resultado.Mensaje });
     }
 
     private void AppendAuthCookies(string accessToken, string refreshToken)
