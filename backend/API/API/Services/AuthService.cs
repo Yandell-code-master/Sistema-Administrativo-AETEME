@@ -11,20 +11,38 @@ namespace API.Services;
 /// </summary>
 public sealed record AuthResult(AuthResponse Response, string AccessToken, string RefreshToken);
 
+public enum AuthResultadoTipo
+{
+    Exito,
+    CredencialesInvalidas,
+    CorreoNoVerificado
+}
+
+public sealed record AuthResultado(AuthResultadoTipo Tipo, AuthResult? Datos = null)
+{
+    public static AuthResultado Exito(AuthResult datos) => new(AuthResultadoTipo.Exito, datos);
+    public static AuthResultado CredencialesInvalidas() => new(AuthResultadoTipo.CredencialesInvalidas);
+    public static AuthResultado CorreoNoVerificado() => new(AuthResultadoTipo.CorreoNoVerificado);
+}
+
 public sealed class AuthService(AetemeDbContext db, TokenService tokenService)
 {
-    public async Task<AuthResult?> IniciarSesionAsync(
+    public async Task<AuthResultado> IniciarSesionAsync(
         LoginRequest request, CancellationToken cancellationToken = default)
     {
+        var correo = RegistroService.NormalizarCorreo(request.Correo);
         var usuario = await db.Usuarios
-            .SingleOrDefaultAsync(
-                u => u.Correo == request.Correo && u.Activo,
-                cancellationToken);
+            .SingleOrDefaultAsync(u => u.Correo == correo && u.Activo, cancellationToken);
 
         if (usuario is null ||
             !PasswordHasher.Verify(request.Contrasena, usuario.ContrasenaHash, usuario.ContrasenaSalt))
         {
-            return null;
+            return AuthResultado.CredencialesInvalidas();
+        }
+
+        if (!usuario.CorreoVerificado)
+        {
+            return AuthResultado.CorreoNoVerificado();
         }
 
         var (refreshToken, hash, expiracion) = tokenService.GenerateRefreshToken();
@@ -37,14 +55,14 @@ public sealed class AuthService(AetemeDbContext db, TokenService tokenService)
         await db.SaveChangesAsync(cancellationToken);
 
         var accessToken = tokenService.GenerateAccessToken(usuario);
-        return new AuthResult(BuildResponse(usuario), accessToken, refreshToken);
+        return AuthResultado.Exito(new AuthResult(BuildResponse(usuario), accessToken, refreshToken));
     }
 
     /// <summary>
     /// Renueva la sesión. Devuelve null cuando el token no existe, está vencido o fue revocado.
     /// En ese último caso revoca todos los tokens activos del usuario (familia).
     /// </summary>
-    public async Task<AuthResult?> RenovarAsync(
+    public async Task<AuthResultado> RenovarAsync(
         string refreshToken, CancellationToken cancellationToken = default)
     {
         var hash = TokenService.Hash(refreshToken);
@@ -54,18 +72,23 @@ public sealed class AuthService(AetemeDbContext db, TokenService tokenService)
 
         if (registro is null)
         {
-            return null;
+            return AuthResultado.CredencialesInvalidas();
         }
 
         if (registro.Revocado || registro.FechaExpiracion <= DateTime.UtcNow)
         {
             await RevocarFamiliaAsync(registro.IdUsuario, cancellationToken);
-            return null;
+            return AuthResultado.CredencialesInvalidas();
         }
 
         if (!registro.Usuario.Activo)
         {
-            return null;
+            return AuthResultado.CredencialesInvalidas();
+        }
+
+        if (!registro.Usuario.CorreoVerificado)
+        {
+            return AuthResultado.CorreoNoVerificado();
         }
 
         // Rotación: el token usado se revoca y se emite uno nuevo con ventana sliding.
@@ -81,7 +104,7 @@ public sealed class AuthService(AetemeDbContext db, TokenService tokenService)
         await db.SaveChangesAsync(cancellationToken);
 
         var accessToken = tokenService.GenerateAccessToken(registro.Usuario);
-        return new AuthResult(BuildResponse(registro.Usuario), accessToken, nuevoToken);
+        return AuthResultado.Exito(new AuthResult(BuildResponse(registro.Usuario), accessToken, nuevoToken));
     }
 
     public async Task CerrarSesionAsync(string refreshToken, CancellationToken cancellationToken = default)

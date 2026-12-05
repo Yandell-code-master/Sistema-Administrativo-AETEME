@@ -22,3 +22,29 @@ POST {{API_HostAddress}}/api/auth/renovar
 
 ### Cerrar sesión (requiere cookie aeteme_access y revoca el refresh)
 POST {{API_HostAddress}}/api/auth/cerrar
+
+### Registrar administrador (requiere sesión de SuperAdministrador)
+POST {{API_HostAddress}}/api/usuarios
+Content-Type: application/json
+
+{
+  "nombreCompleto": "Admin de Prueba",
+  "correo": "admin.prueba@ejemplo.com",
+  "contrasena": "Admin123!"
+}
+
+### Reenviar verificación (requiere sesión de SuperAdministrador)
+POST {{API_HostAddress}}/api/usuarios/reenviar-verificacion
+Content-Type: application/json
+
+{
+  "correo": "admin.prueba@ejemplo.com"
+}
+
+### Verificar correo (público; reemplazar TOKEN)
+POST {{API_HostAddress}}/api/auth/verificar
+Content-Type: application/json
+
+{
+  "token": "TOKEN"
+}
