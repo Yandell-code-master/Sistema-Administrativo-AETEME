@@ -2,6 +2,7 @@ using System.Text;
 using API.Data;
 using API.Models;
 using API.Services;
+using API.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -19,12 +20,17 @@ builder.Services.AddDbContext<AetemeDbContext>(options => options.UseNpgsql(conn
 
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
 {
     throw new InvalidOperationException("Jwt:Key debe configurarse con al menos 32 caracteres.");
 }
+
+var emailOptions = builder.Configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>() ?? new EmailOptions();
+emailOptions.EnsureValid(builder.Environment.IsProduction());
 
 // Se crea la autenticacion con JWT
 builder.Services
