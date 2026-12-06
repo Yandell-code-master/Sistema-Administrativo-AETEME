@@ -4,6 +4,8 @@
  * - Si una petición protegida responde 401, intenta renovar la sesión una vez
  *   (POST /api/auth/renovar) y reintenta la petición original.
  */
+export const SESION_EXPIRADA_EVENT = 'aeteme:sesion-expirada';
+
 let refreshPromise: Promise<boolean> | null = null;
 
 function esRutaAuthSinRenovacion(url: string): boolean {
@@ -38,6 +40,7 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
 
   const renovada = await renovarSesion();
   if (!renovada) {
+    window.dispatchEvent(new Event(SESION_EXPIRADA_EVENT));
     return response;
   }
 

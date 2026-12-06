@@ -1,6 +1,6 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import LogoMark from '../components/LogoMark';
 import SystemBadge from '../components/SystemBadge';
@@ -11,13 +11,27 @@ import PasswordField from '../components/PasswordField';
 import SubmitButton from '../components/SubmitButton';
 import FooterInstitucional from '../components/FooterInstitucional';
 import { apiFetch } from '../lib/api';
+import { useSesion } from '../auth/sesion';
+import type { UsuarioSesion } from '../auth/sesion';
+
+interface LoginResponse {
+  usuario: UsuarioSesion;
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { estado, iniciarSesion } = useSesion();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [alertType, setAlertType] = useState<DynamicAlertType | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const destino = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+
+  if (estado === 'autenticado') {
+    return <Navigate to={destino || '/dashboard'} replace />;
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,7 +52,9 @@ export default function LoginPage() {
       });
 
       if (response.ok) {
-        navigate('/');
+        const datos = (await response.json()) as LoginResponse;
+        iniciarSesion(datos.usuario);
+        navigate(destino || '/dashboard', { replace: true });
         return;
       }
 
@@ -72,6 +88,10 @@ export default function LoginPage() {
           Gestión interna institucional, reglamentaria y deportiva de Esparza, Costa Rica.
         </p>
       </header>
+
+      <p className="text-body-sm text-on-surface-variant mb-3 text-center" role="note">
+        Por seguridad, la sesión se cierra automáticamente tras 15 minutos de inactividad.
+      </p>
 
       {alertType ? <DynamicAlert type={alertType} onDismiss={() => setAlertType(null)} /> : null}
 
