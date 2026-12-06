@@ -80,6 +80,10 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     setEstado('autenticado');
   }, []);
 
+  const actualizarUsuario = useCallback((usuarioActualizado: UsuarioSesion) => {
+    setUsuario(usuarioActualizado);
+  }, []);
+
   const cerrarSesion = useCallback(async () => {
     try {
       await apiFetch('/api/auth/cerrar', { method: 'POST' });
@@ -92,8 +96,15 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ estado, usuario, iniciarSesion, cerrarSesion, reintentar }),
-    [estado, usuario, iniciarSesion, cerrarSesion, reintentar],
+    () => ({
+      estado,
+      usuario,
+      iniciarSesion,
+      actualizarUsuario,
+      cerrarSesion,
+      reintentar,
+    }),
+    [estado, usuario, iniciarSesion, actualizarUsuario, cerrarSesion, reintentar],
   );
 
   return <SesionContext.Provider value={value}>{children}</SesionContext.Provider>;

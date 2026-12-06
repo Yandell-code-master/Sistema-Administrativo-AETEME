@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import PasswordField from './PasswordField';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -9,13 +10,18 @@ interface ConfirmDialogProps {
   note?: string;
   confirmIcon?: string;
   pending?: boolean;
+  passwordLabel?: string;
+  passwordValue?: string;
+  onPasswordChange?: (value: string) => void;
+  passwordPlaceholder?: string;
   onConfirm: () => void;
   onClose: () => void;
 }
 
 /* Modal genérico de confirmación que usa <dialog> nativo (estilo .confirm-dialog).
    `description`, `note`, `icon` y `confirmIcon` son opcionales: la descripción y el aviso
-   solo se renderizan cuando llegan por props. */
+   solo se renderizan cuando llegan por props. `passwordLabel` + `onPasswordChange` agregan el
+   campo de contraseña requerido para acciones sensibles (p. ej. baja de cuenta). */
 export default function ConfirmDialog({
   open,
   title,
@@ -25,6 +31,10 @@ export default function ConfirmDialog({
   note,
   confirmIcon = 'person_off',
   pending = false,
+  passwordLabel,
+  passwordValue,
+  onPasswordChange,
+  passwordPlaceholder,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
@@ -89,6 +99,20 @@ export default function ConfirmDialog({
               info
             </span>
             <span>{note}</span>
+          </div>
+        ) : null}
+        {passwordLabel && onPasswordChange ? (
+          <div className="form-group-aeteme">
+            <PasswordField
+              id="passwordConfirmacion"
+              label={passwordLabel}
+              value={passwordValue ?? ''}
+              onChange={onPasswordChange}
+              placeholder={passwordPlaceholder}
+              autoComplete="current-password"
+              required
+              minLength={8}
+            />
           </div>
         ) : null}
       </div>
