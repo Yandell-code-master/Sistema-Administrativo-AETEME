@@ -1,0 +1,154 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using API.Dtos;
+using API.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace API.Controllers;
+
+/// <summary>
+/// Administración de noticias (Administrador y SuperAdministrador). Cubre RF-SN-01.01.01 a RF-SN-01.01.04.
+/// </summary>
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public sealed class NoticiasController(NoticiaService noticiaService, ImagenService imagenService) : ControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> Listar(
+        [FromQuery] NoticiaFiltroRequest filtro, CancellationToken cancellationToken)
+    {
+        var pagina = await noticiaService.ListarAsync(filtro, cancellationToken);
+        return Ok(pagina);
+    }
+
+    [HttpGet("resumen")]
+    public async Task<IActionResult> ObtenerResumen(CancellationToken cancellationToken)
+    {
+        var resumen = await noticiaService.ObtenerResumenAsync(cancellationToken);
+        return Ok(resumen);
+    }
+
+    /// <summary>Categorías del catálogo. Es información pública, igual para el portal y el panel.</summary>
+    [AllowAnonymous]
+    [HttpGet("categorias")]
+    public async Task<IActionResult> ListarCategorias(CancellationToken cancellationToken)
+    {
+        var categorias = await noticiaService.ListarCategoriasAsync(cancellationToken);
+        return Ok(categorias);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Obtener(int id, CancellationToken cancellationToken)
+    {
+        var noticia = await noticiaService.ObtenerAsync(id, cancellationToken);
+        if (noticia is null)
+        {
+            return NotFound(new { mensaje = "La noticia no existe." });
+        }
+
+        return Ok(noticia);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Crear(
+        [FromBody] NoticiaRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryObtenerIdUsuario(out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No se pudo identificar al usuario." });
+        }
+
+        var resultado = await noticiaService.CrearAsync(request, idUsuario, cancellationToken);
+        if (resultado.Tipo == TipoResultadoNoticia.Ok)
+        {
+            var creada = resultado.Noticia!;
+            return CreatedAtAction(nameof(Obtener), new { id = creada.IdNoticia }, creada);
+        }
+
+        return RespuestaDeError(resultado);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Actualizar(
+        int id, [FromBody] NoticiaRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryObtenerIdUsuario(out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No se pudo identificar al usuario." });
+        }
+
+        var resultado = await noticiaService.ActualizarAsync(id, request, idUsuario, cancellationToken);
+        if (resultado.Tipo == TipoResultadoNoticia.Ok)
+        {
+            return Ok(resultado.Noticia);
+        }
+
+        return RespuestaDeError(resultado);
+    }
+
+    /// <summary>Eliminación lógica: retira la noticia del portal público y la conserva en el sistema.</summary>
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Desactivar(int id, CancellationToken cancellationToken)
+    {
+        if (!TryObtenerIdUsuario(out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No se pudo identificar al usuario." });
+        }
+
+        var existe = await noticiaService.DesactivarAsync(id, idUsuario, cancellationToken);
+        if (!existe)
+        {
+            return NotFound(new { mensaje = "La noticia no existe." });
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Sube la imagen destacada (PNG o JPG, máximo 2 MB) y devuelve la ruta que luego se envía en
+    /// RutaImagenDestacada al crear o modificar la noticia. Campo de formulario: archivo.
+    /// </summary>
+    [HttpPost("imagen")]
+    [RequestSizeLimit(3 * 1024 * 1024)]
+    public async Task<IActionResult> SubirImagen(IFormFile archivo, CancellationToken cancellationToken)
+    {
+        var (ruta, error) = await imagenService.GuardarAsync(
+            archivo, ImagenService.CarpetaNoticias, cancellationToken);
+
+        if (ruta is null)
+        {
+            return BadRequest(new { mensaje = error });
+        }
+
+        return Ok(new ImagenResponse { Ruta = ruta });
+    }
+
+    private IActionResult RespuestaDeError(ResultadoNoticia resultado)
+    {
+        switch (resultado.Tipo)
+        {
+            case TipoResultadoNoticia.NoEncontrada:
+                return NotFound(new { mensaje = "La noticia no existe." });
+
+            case TipoResultadoNoticia.Desactivada:
+                return Conflict(new { mensaje = "La noticia está desactivada y no puede modificarse." });
+
+            default:
+                return ValidationProblem(new ValidationProblemDetails(resultado.Errores!)
+                {
+                    Status = StatusCodes.Status400BadRequest
+                });
+        }
+    }
+
+    // El claim "sub" del JWT puede llegar como NameIdentifier (mapeo por defecto de ASP.NET Core) o como "sub".
+    private bool TryObtenerIdUsuario(out int idUsuario)
+    {
+        var valor = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+
+        return int.TryParse(valor, out idUsuario);
+    }
+}
