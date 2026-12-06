@@ -13,7 +13,8 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public sealed class NoticiasController(NoticiaService noticiaService, ImagenService imagenService) : ControllerBase
+public sealed class NoticiasController(
+    NoticiaService noticiaService, ImagenService imagenService, NoticiaPdfService pdfService) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar(
@@ -104,6 +105,23 @@ public sealed class NoticiasController(NoticiaService noticiaService, ImagenServ
         }
 
         return NoContent();
+    }
+
+    /// <summary>Descarga la noticia en PDF (RF-SN-01.01.05). Permite cualquier estado.</summary>
+    [HttpGet("{id:int}/pdf")]
+    public async Task<IActionResult> DescargarPdf(int id, CancellationToken cancellationToken)
+    {
+        var noticia = await noticiaService.ObtenerAsync(id, cancellationToken);
+        if (noticia is null)
+        {
+            return NotFound(new { mensaje = "La noticia no existe." });
+        }
+
+        var pdf = await pdfService.GenerarAsync(
+            noticia.Titulo, noticia.Cuerpo, noticia.Categoria,
+            noticia.FechaPublicacion, noticia.RutaImagenDestacada, cancellationToken);
+
+        return File(pdf, "application/pdf", $"noticia-{id}.pdf");
     }
 
     /// <summary>

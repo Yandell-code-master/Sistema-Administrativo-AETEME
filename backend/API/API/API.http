@@ -42,6 +42,10 @@ GET {{baseUrl}}/api/noticias/categorias
 GET {{baseUrl}}/api/noticias/1
 Authorization: Bearer {{accessToken}}
 
+### Descargar la noticia en PDF
+GET {{baseUrl}}/api/noticias/1/pdf
+Authorization: Bearer {{accessToken}}
+
 ### Subir la imagen destacada (PNG o JPG, máximo 2 MB). Devuelve { "ruta": "/api/uploads/noticias/..." }
 POST {{baseUrl}}/api/noticias/imagen
 Authorization: Bearer {{accessToken}}
@@ -102,3 +106,6 @@ GET {{baseUrl}}/api/publico/noticias?pagina=1&porPagina=9&termino=torneo&categor
 
 ### Detalle público
 GET {{baseUrl}}/api/publico/noticias/1
+
+### Descargar una noticia publicada en PDF
+GET {{baseUrl}}/api/publico/noticias/1/pdf
