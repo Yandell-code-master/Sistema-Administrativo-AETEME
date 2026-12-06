@@ -981,6 +981,97 @@
 .success-actions .btn-aeteme-secondary .material-symbols-outlined { font-size: 18px; }
 
 /* ============================================================
+   Dashboard operativo
+   ============================================================ */
+/* ---- Tarjetas de resumen ---- */
+.stat-card.dashboard-stat { padding: var(--space-md) var(--space-lg); }
+
+.dashboard-stat-note {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-on-surface-variant);
+}
+
+.dashboard-stat-retry {
+    display: block;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.dashboard-stat .dashboard-stat-icon--tertiary { color: var(--color-tertiary-container); }
+.dashboard-stat .dashboard-stat-icon--secondary { color: var(--color-secondary); }
+.dashboard-stat .dashboard-stat-icon--warning { color: var(--color-warning); }
+.dashboard-stat .dashboard-stat-icon--error { color: var(--color-error); }
+.dashboard-stat .dashboard-stat-icon--primary { color: var(--color-primary); }
+
+/* ---- Secciones y encabezados ---- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+}
+
+.panel-card.dashboard-panel { padding: var(--space-lg); }
+
+.dashboard-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-md);
+}
+
+.dashboard-panel-head h2 { margin: 0; }
+
+.dashboard-text-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dashboard-text-link:disabled {
+    color: var(--color-outline);
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
+/* ---- Estados vacíos ---- */
+.dashboard-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    padding: var(--space-lg) var(--space-md);
+    border: 1px dashed var(--color-outline-variant);
+    border-radius: var(--radius-xl);
+    color: var(--color-on-surface-variant);
+    text-align: center;
+}
+
+.dashboard-empty .material-symbols-outlined {
+    font-size: 32px;
+    color: var(--color-outline);
+}
+
+.dashboard-empty p { max-width: 34rem; }
+
+@media (max-width: 575.98px) {
+    .stat-card.dashboard-stat { padding: var(--space-md); }
+    .panel-card.dashboard-panel { padding: var(--space-md); }
+}
+
+/* ============================================================
    Adaptación a pantallas medianas y pequeñas
    ============================================================ */
 @media (min-width: 992px) {
