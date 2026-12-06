@@ -5,6 +5,7 @@ using API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 
@@ -19,6 +20,11 @@ builder.Services.AddDbContext<AetemeDbContext>(options => options.UseNpgsql(conn
 
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<NoticiaService>();
+builder.Services.AddScoped<ImagenService>();
+
+// Publica automáticamente las noticias programadas cuando llega su fecha.
+builder.Services.AddHostedService<PublicacionProgramadaWorker>();
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
@@ -49,6 +55,20 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddRateLimiter(options =>
 {
+    // Respuesta estándar cuando se supera el límite (por defecto sería 503).
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Endpoints públicos: el límite se lleva por dirección IP.
+    options.AddPolicy("publico", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 60,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0
+        }));
+
     options.AddFixedWindowLimiter("auth", limiter =>
     {
         limiter.PermitLimit = 10;
@@ -64,6 +84,16 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+// Imágenes subidas por el sistema (noticias, y más adelante logotipos). Bajo /api para que el proxy de Vite las alcance.
+var carpetaUploads = ImagenService.ObtenerCarpetaRaiz(app.Configuration, app.Environment.ContentRootPath);
+Directory.CreateDirectory(carpetaUploads);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(carpetaUploads),
+    RequestPath = "/api/uploads",
+    OnPrepareResponse = contexto => contexto.Context.Response.Headers["X-Content-Type-Options"] = "nosniff"
+});
 
 app.UseRateLimiter();
 app.UseAuthentication();

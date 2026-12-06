@@ -81,24 +81,6 @@ public sealed class ImagenService(IConfiguration configuration, IHostEnvironment
         return ($"{PrefijoRuta}{carpeta}/{nombre}", null);
     }
 
-    /// <summary>
-    /// Lee el archivo de una imagen ya guardada. Devuelve null si la ruta no tiene el formato válido
-    /// o el archivo no existe; así nunca se lee nada fuera de la carpeta de imágenes.
-    /// </summary>
-    public async Task<byte[]?> LeerAsync(
-        string ruta, string carpeta, CancellationToken cancellationToken = default)
-    {
-        if (!EsRutaValida(ruta, carpeta))
-        {
-            return null;
-        }
-
-        var nombre = ruta[$"{PrefijoRuta}{carpeta}/".Length..];
-        var archivo = Path.Combine(CarpetaRaiz, carpeta, nombre);
-
-        return File.Exists(archivo) ? await File.ReadAllBytesAsync(archivo, cancellationToken) : null;
-    }
-
     private static string? DetectarExtension(byte[] cabecera, int leidos)
     {
         if (leidos >= FirmaPng.Length && cabecera.AsSpan(0, FirmaPng.Length).SequenceEqual(FirmaPng))

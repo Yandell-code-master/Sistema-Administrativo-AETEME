@@ -14,8 +14,7 @@ namespace API.Controllers;
 [Route("api/publico/noticias")]
 [AllowAnonymous]
 [EnableRateLimiting("publico")]
-public sealed class NoticiasPublicasController(
-    NoticiaService noticiaService, NoticiaPdfService pdfService) : ControllerBase
+public sealed class NoticiasPublicasController(NoticiaService noticiaService) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar(
@@ -35,22 +34,5 @@ public sealed class NoticiasPublicasController(
         }
 
         return Ok(noticia);
-    }
-
-    /// <summary>Descarga en PDF de una noticia publicada.</summary>
-    [HttpGet("{id:int}/pdf")]
-    public async Task<IActionResult> DescargarPdf(int id, CancellationToken cancellationToken)
-    {
-        var noticia = await noticiaService.ObtenerPublicaAsync(id, cancellationToken);
-        if (noticia is null)
-        {
-            return NotFound(new { mensaje = "La noticia no existe." });
-        }
-
-        var pdf = await pdfService.GenerarAsync(
-            noticia.Titulo, noticia.Cuerpo, noticia.Categoria,
-            noticia.FechaPublicacion, noticia.RutaImagenDestacada, cancellationToken);
-
-        return File(pdf, "application/pdf", $"noticia-{id}.pdf");
     }
 }
