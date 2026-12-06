@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
@@ -88,10 +88,6 @@ export default function LoginPage() {
           Gestión interna institucional, reglamentaria y deportiva de Esparza, Costa Rica.
         </p>
       </header>
-
-      <p className="text-body-sm text-on-surface-variant mb-3 text-center" role="note">
-        Por seguridad, la sesión se cierra automáticamente tras 15 minutos de inactividad.
-      </p>
 
       {alertType ? <DynamicAlert type={alertType} onDismiss={() => setAlertType(null)} /> : null}
 
