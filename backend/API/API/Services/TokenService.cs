@@ -10,13 +10,13 @@ namespace API.Services;
 /// <summary>
 /// Emite y valida los tokens de la autenticación de doble token.
 /// - JWT de acceso: vigencia fija de 15 minutos.
-/// - Refresh token: opaco, se guarda solo su hash SHA-512; sliding de 15 minutos
+/// - Refresh token: opaco, se guarda solo su hash SHA-512; sliding de 30 minutos
 ///   de inactividad y rotación de un solo uso.
 /// </summary>
 public sealed class TokenService(IConfiguration configuration)
 {
     public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
-    public static readonly TimeSpan RefreshTokenSlidingLifetime = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan RefreshTokenSlidingLifetime = TimeSpan.FromMinutes(30);
 
     public string GenerateAccessToken(Usuario usuario)
     {
