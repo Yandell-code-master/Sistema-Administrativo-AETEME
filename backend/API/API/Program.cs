@@ -22,6 +22,7 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<NoticiaService>();
 builder.Services.AddScoped<ImagenService>();
+builder.Services.AddScoped<NoticiaPdfService>();
 
 // Publica automáticamente las noticias programadas cuando llega su fecha.
 builder.Services.AddHostedService<PublicacionProgramadaWorker>();
