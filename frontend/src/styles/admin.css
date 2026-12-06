@@ -728,6 +728,13 @@
 .btn-aeteme-danger:hover { background: var(--color-secondary-container); }
 .btn-aeteme-danger:active { transform: scale(0.98); }
 
+.btn-aeteme-danger:disabled,
+.btn-aeteme-secondary:disabled,
+.confirm-dialog-close:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .btn-aeteme-danger:focus-visible,
 .btn-aeteme-secondary:focus-visible,
 .admin-menu-btn:focus-visible,

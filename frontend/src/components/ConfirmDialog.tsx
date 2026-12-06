@@ -8,6 +8,7 @@ interface ConfirmDialogProps {
   icon?: string;
   note?: string;
   confirmIcon?: string;
+  pending?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -23,6 +24,7 @@ export default function ConfirmDialog({
   icon = 'warning',
   note,
   confirmIcon = 'person_off',
+  pending = false,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
@@ -46,12 +48,16 @@ export default function ConfirmDialog({
       onClick={(evento) => {
         if (evento.target === dialogRef.current) onClose();
       }}
+      onCancel={(evento) => {
+        if (pending) evento.preventDefault();
+      }}
     >
       <div className="confirm-dialog-accent" aria-hidden="true" />
       <button
         type="button"
         className="confirm-dialog-close"
         onClick={onClose}
+        disabled={pending}
         aria-label="Cerrar ventana"
       >
         <span className="material-symbols-outlined" aria-hidden="true">
@@ -88,14 +94,24 @@ export default function ConfirmDialog({
       </div>
 
       <div className="confirm-dialog-footer">
-        <button type="button" className="btn-aeteme-secondary text-label-md" onClick={onClose}>
+        <button
+          type="button"
+          className="btn-aeteme-secondary text-label-md"
+          onClick={onClose}
+          disabled={pending}
+        >
           Cancelar
         </button>
-        <button type="button" className="btn-aeteme-danger text-label-md" onClick={onConfirm}>
+        <button
+          type="button"
+          className="btn-aeteme-danger text-label-md"
+          onClick={onConfirm}
+          disabled={pending}
+        >
           <span className="material-symbols-outlined" aria-hidden="true">
-            {confirmIcon}
+            {pending ? 'hourglass_top' : confirmIcon}
           </span>
-          <span>{confirmLabel}</span>
+          <span>{pending ? 'Procesando…' : confirmLabel}</span>
         </button>
       </div>
     </dialog>
