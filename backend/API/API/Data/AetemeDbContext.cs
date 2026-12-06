@@ -5,8 +5,10 @@ namespace API.Data;
 
 /// <summary>
 /// Contexto de persistencia del sistema. Esquema derivado del diagrama de clases actual:
-/// 8 tablas, roles y estados como texto, módulo de auditoría como texto y FK IdUsuario
-/// en RefreshToken, TokenVerificacionCorreo y RegistroAuditoria.
+/// roles y estados como texto, módulo de auditoría como texto y FK IdUsuario en RefreshToken,
+/// TokenVerificacionCorreo y RegistroAuditoria. El módulo de noticias sigue el diseño de datos de la
+/// Etapa VI: catálogos CategoriaNoticia y EstadoNoticia con llave foránea, y fechas de creación y
+/// modificación (10 tablas en total).
 /// </summary>
 public sealed class AetemeDbContext(DbContextOptions<AetemeDbContext> options) : DbContext(options)
 {
@@ -19,6 +21,10 @@ public sealed class AetemeDbContext(DbContextOptions<AetemeDbContext> options) :
     public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
 
     public DbSet<Noticia> Noticias => Set<Noticia>();
+
+    public DbSet<CategoriaNoticia> CategoriasNoticia => Set<CategoriaNoticia>();
+
+    public DbSet<EstadoNoticia> EstadosNoticia => Set<EstadoNoticia>();
 
     public DbSet<Evento> Eventos => Set<Evento>();
 
@@ -114,10 +120,45 @@ public sealed class AetemeDbContext(DbContextOptions<AetemeDbContext> options) :
             entity.HasIndex(a => a.Modulo);
         });
 
+        modelBuilder.Entity<CategoriaNoticia>(entity =>
+        {
+            entity.ToTable("CategoriaNoticia");
+            entity.HasKey(c => c.IdCategoriaNoticia);
+            entity.Property(c => c.IdCategoriaNoticia).ValueGeneratedOnAdd();
+
+            entity.Property(c => c.Nombre).HasColumnType("varchar(80)").HasMaxLength(80).IsRequired();
+            entity.HasIndex(c => c.Nombre).IsUnique();
+        });
+
+        modelBuilder.Entity<EstadoNoticia>(entity =>
+        {
+            entity.ToTable("EstadoNoticia");
+            entity.HasKey(e => e.IdEstadoNoticia);
+
+            // Los Id son fijos (EstadoNoticiaId): no se autogeneran, así que sembrarlos no desfasa ninguna secuencia.
+            entity.Property(e => e.IdEstadoNoticia).ValueGeneratedNever();
+
+            entity.Property(e => e.Nombre).HasColumnType("varchar(30)").HasMaxLength(30).IsRequired();
+            entity.HasIndex(e => e.Nombre).IsUnique();
+
+            // Datos iniciales obligatorios: sin estos el sistema no puede guardar noticias.
+            entity.HasData(EstadoNoticiaId.Todos.Select(
+                estado => new EstadoNoticia { IdEstadoNoticia = estado.Id, Nombre = estado.Nombre }));
+        });
+
         modelBuilder.Entity<Noticia>(entity =>
         {
-            entity.ToTable("Noticia", t => t.HasCheckConstraint(
-                "CK_Noticia_Estado", "\"Estado\" IN ('Borrador', 'Programada', 'Publicada', 'Archivada')"));
+            entity.ToTable("Noticia", t =>
+            {
+                // Flujo de publicación: un Borrador no tiene fecha; Programada y Publicada siempre la tienen.
+                t.HasCheckConstraint(
+                    "CK_Noticia_FechaBorrador",
+                    $"\"IdEstadoNoticia\" <> {EstadoNoticiaId.Borrador} OR \"FechaPublicacion\" IS NULL");
+                t.HasCheckConstraint(
+                    "CK_Noticia_FechaPublicable",
+                    $"\"IdEstadoNoticia\" NOT IN ({EstadoNoticiaId.Programada}, {EstadoNoticiaId.Publicada}) "
+                    + "OR \"FechaPublicacion\" IS NOT NULL");
+            });
             entity.HasKey(n => n.IdNoticia);
             entity.Property(n => n.IdNoticia).ValueGeneratedOnAdd();
 
@@ -126,13 +167,25 @@ public sealed class AetemeDbContext(DbContextOptions<AetemeDbContext> options) :
             entity.Property(n => n.FechaPublicacion).HasColumnType("timestamptz");
             entity.Property(n => n.RutaImagenDestacada).HasColumnType("varchar(300)").HasMaxLength(300);
             entity.Property(n => n.Activo).HasColumnType("boolean").HasDefaultValue(true);
-            entity.Property(n => n.Categoria).HasColumnType("varchar(80)").HasMaxLength(80).IsRequired();
+            entity.Property(n => n.FechaCreacion).HasColumnType("timestamptz").HasDefaultValueSql("now()");
+            entity.Property(n => n.FechaModificacion).HasColumnType("timestamptz");
 
-            entity.Property(n => n.Estado)
-                .HasConversion<string>()
-                .HasColumnType("varchar(20)")
-                .HasMaxLength(20)
+            entity.HasOne(n => n.CategoriaNoticia)
+                .WithMany(c => c.Noticias)
+                .HasForeignKey(n => n.IdCategoriaNoticia)
+                .OnDelete(DeleteBehavior.Restrict)
                 .IsRequired();
+
+            entity.HasOne(n => n.EstadoNoticia)
+                .WithMany(e => e.Noticias)
+                .HasForeignKey(n => n.IdEstadoNoticia)
+                .OnDelete(DeleteBehavior.Restrict)
+                .IsRequired();
+
+            entity.HasIndex(n => n.IdCategoriaNoticia);
+
+            // Listado del portal público y publicación automática de las noticias programadas.
+            entity.HasIndex(n => new { n.IdEstadoNoticia, n.FechaPublicacion });
         });
 
         modelBuilder.Entity<Evento>(entity =>

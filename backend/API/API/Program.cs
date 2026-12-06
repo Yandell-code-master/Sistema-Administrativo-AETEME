@@ -116,6 +116,15 @@ static async Task AplicarMigracionesYInicializarAsync(WebApplication app)
                 logger.LogInformation("SuperAdministrador inicial creado para {Correo}", seedEmail);
             }
         }
+
+        // Categorías de noticias sugeridas en el diseño de datos; solo se cargan si el catálogo está vacío.
+        await NoticiasSeed.SembrarCategoriasAsync(db, logger);
+
+        // Noticias de ejemplo para desarrollo; solo se cargan si la tabla está vacía.
+        if (app.Environment.IsDevelopment())
+        {
+            await NoticiasSeed.SembrarNoticiasDeEjemploAsync(db, logger);
+        }
     }
     catch (Exception ex)
     {
