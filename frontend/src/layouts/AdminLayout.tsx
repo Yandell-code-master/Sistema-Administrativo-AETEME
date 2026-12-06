@@ -48,12 +48,12 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
           <nav className="sidebar-nav text-label-md" aria-label="Secciones del sistema">
             <span className="sidebar-group-label text-label-sm">Principal</span>
-            <a className="sidebar-link" href="#">
+            <NavLink to="/dashboard" className={linkClass} onClick={() => setIsOpen(false)}>
               <span className="material-symbols-outlined" aria-hidden="true">
                 grid_view
               </span>
               Dashboard
-            </a>
+            </NavLink>
 
             <span className="sidebar-group-label text-label-sm">
               <span>Seguridad &amp; Control</span>
@@ -83,18 +83,18 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </span>
               Noticias Deportivas
             </NavLink>
-            <a className="sidebar-link" href="#">
+            <NavLink to="/eventos" className={linkClass} onClick={() => setIsOpen(false)}>
               <span className="material-symbols-outlined" aria-hidden="true">
                 emoji_events
               </span>
               Eventos &amp; Torneos
-            </a>
-            <a className="sidebar-link" href="#">
+            </NavLink>
+            <NavLink to="/patrocinadores" className={linkClass} onClick={() => setIsOpen(false)}>
               <span className="material-symbols-outlined" aria-hidden="true">
                 handshake
               </span>
               Patrocinadores
-            </a>
+            </NavLink>
 
             <span className="sidebar-group-label text-label-sm">Cuenta</span>
             <a className="sidebar-link" href="#">

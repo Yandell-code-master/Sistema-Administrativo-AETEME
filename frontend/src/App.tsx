@@ -5,6 +5,10 @@ import RegistroPage from './pages/RegistroPage';
 import GestionUsuariosPage from './pages/GestionUsuariosPage';
 import NoticiasPage from './pages/NoticiasPage';
 import NoticiaFormPage from './pages/NoticiaFormPage';
+import EventosPage from './pages/EventosPage';
+import EventosPublicPage from './pages/EventosPublicPage';
+import PatrocinadoresPage from './pages/PatrocinadoresPage';
+import PatrocinadoresPublicPage from './pages/PatrocinadoresPublicPage';
 
 export default function App() {
   return (
@@ -27,6 +31,10 @@ export default function App() {
         <Route path="/noticias/nueva" element={<NoticiaFormPage />} />
         <Route path="/noticias/:id/editar" element={<NoticiaFormPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/eventos" element={<EventosPage />} />
+        <Route path="/eventos-publico" element={<EventosPublicPage />} />
+        <Route path="/patrocinadores" element={<PatrocinadoresPage />} />
+        <Route path="/patrocinadores-publico" element={<PatrocinadoresPublicPage />} />
       </Routes>
     </BrowserRouter>
   );
