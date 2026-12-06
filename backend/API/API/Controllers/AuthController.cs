@@ -10,7 +10,6 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("auth")]
 public sealed class AuthController(
     AuthService authService,
     RegistroService registroService,
@@ -21,6 +20,7 @@ public sealed class AuthController(
     private static readonly TimeSpan RefreshCookieLifetime = TokenService.RefreshTokenSlidingLifetime;
     private static readonly TimeSpan AccessCookieLifetime = TokenService.AccessTokenLifetime;
 
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> IniciarSesion(
         [FromBody] LoginRequest request, CancellationToken cancellationToken)
@@ -41,6 +41,7 @@ public sealed class AuthController(
         return Ok(resultado.Datos.Response);
     }
 
+    [EnableRateLimiting("auth-renovacion")]
     [HttpPost("renovar")]
     public async Task<IActionResult> RenovarSesion(CancellationToken cancellationToken)
     {
@@ -69,6 +70,7 @@ public sealed class AuthController(
     }
 
     [Authorize]
+    [DisableRateLimiting]
     [HttpPost("cerrar")]
     public async Task<IActionResult> CerrarSesion(CancellationToken cancellationToken)
     {
@@ -83,6 +85,7 @@ public sealed class AuthController(
     }
 
     [Authorize]
+    [DisableRateLimiting]
     [HttpGet("yo")]
     public async Task<IActionResult> ObtenerUsuarioActual(CancellationToken cancellationToken)
     {
