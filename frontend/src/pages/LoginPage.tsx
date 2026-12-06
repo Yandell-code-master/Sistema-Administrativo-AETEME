@@ -89,10 +89,6 @@ export default function LoginPage() {
         </p>
       </header>
 
-      <p className="text-body-sm text-on-surface-variant mb-3 text-center" role="note">
-        Por seguridad, la sesión se cierra automáticamente tras 15 minutos de inactividad.
-      </p>
-
       {alertType ? <DynamicAlert type={alertType} onDismiss={() => setAlertType(null)} /> : null}
 
       <form className="d-flex flex-column gap-3" onSubmit={handleSubmit} autoComplete="off">
