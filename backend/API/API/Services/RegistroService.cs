@@ -19,6 +19,7 @@ public sealed record OperacionResultado(bool Ok, int StatusCode, string Mensaje)
 {
     public static OperacionResultado Exito(string mensaje) => new(true, StatusCodes.Status200OK, mensaje);
     public static OperacionResultado Aceptado(string mensaje) => new(true, StatusCodes.Status202Accepted, mensaje);
+    public static OperacionResultado Eliminado(string mensaje) => new(true, StatusCodes.Status204NoContent, mensaje);
     public static OperacionResultado NoEncontrado(string mensaje) => new(false, StatusCodes.Status404NotFound, mensaje);
     public static OperacionResultado Conflicto(string mensaje) => new(false, StatusCodes.Status409Conflict, mensaje);
     public static OperacionResultado Invalido(string mensaje) => new(false, StatusCodes.Status400BadRequest, mensaje);

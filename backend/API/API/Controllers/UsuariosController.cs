@@ -11,8 +11,40 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "SuperAdministrador")]
-public sealed class UsuariosController(RegistroService registroService) : ControllerBase
+public sealed class UsuariosController(
+    RegistroService registroService,
+    UsuariosService usuariosService) : ControllerBase
 {
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<UsuarioListadoResponse>>> Listar(
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var idUsuarioActor))
+        {
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var usuarios = await usuariosService.ListarAsync(idUsuarioActor, cancellationToken);
+        return Ok(usuarios);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DarDeBaja(int id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var idUsuarioActor))
+        {
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var resultado = await usuariosService.DarDeBajaAsync(id, idUsuarioActor, cancellationToken);
+        if (!resultado.Ok)
+        {
+            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
+        }
+
+        return NoContent();
+    }
+
     [EnableRateLimiting("registro")]
     [HttpPost]
     public async Task<IActionResult> RegistrarAdministrador(
