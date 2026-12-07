@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using API.Dtos;
 using API.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -8,26 +10,38 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[EnableRateLimiting("auth")]
-public sealed class AuthController(AuthService authService, IHostEnvironment environment) : ControllerBase
+public sealed class AuthController(
+    AuthService authService,
+    RegistroService registroService,
+    IHostEnvironment environment) : ControllerBase
 {
     private const string RefreshCookieName = "aeteme_refresh";
-    private static readonly TimeSpan CookieLifetime = TokenService.RefreshTokenSlidingLifetime;
+    private const string AccessCookieName = "aeteme_access";
+    private static readonly TimeSpan RefreshCookieLifetime = TokenService.RefreshTokenSlidingLifetime;
+    private static readonly TimeSpan AccessCookieLifetime = TokenService.AccessTokenLifetime;
 
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> IniciarSesion(
         [FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var resultado = await authService.IniciarSesionAsync(request, cancellationToken);
-        if (resultado is null)
+        if (resultado.Tipo == AuthResultadoTipo.CorreoNoVerificado)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { mensaje = "Debe verificar su correo antes de iniciar sesión." });
+        }
+
+        if (resultado.Tipo != AuthResultadoTipo.Exito || resultado.Datos is null)
         {
             return Unauthorized(new { mensaje = "Correo o contraseña incorrectos." });
         }
 
-        AppendRefreshCookie(resultado.Value.RefreshToken);
-        return Ok(resultado.Value.Response);
+        AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken);
+        return Ok(resultado.Datos.Response);
     }
 
+    [EnableRateLimiting("auth-renovacion")]
     [HttpPost("renovar")]
     public async Task<IActionResult> RenovarSesion(CancellationToken cancellationToken)
     {
@@ -38,17 +52,25 @@ public sealed class AuthController(AuthService authService, IHostEnvironment env
         }
 
         var resultado = await authService.RenovarAsync(token, cancellationToken);
-        if (resultado is null)
+        if (resultado.Tipo == AuthResultadoTipo.CorreoNoVerificado)
         {
-            DeleteRefreshCookie();
+            DeleteAuthCookies();
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { mensaje = "Debe verificar su correo antes de iniciar sesión." });
+        }
+
+        if (resultado.Tipo != AuthResultadoTipo.Exito || resultado.Datos is null)
+        {
+            DeleteAuthCookies();
             return Unauthorized(new { mensaje = "La sesión expiró. Inicie sesión nuevamente." });
         }
 
-        AppendRefreshCookie(resultado.Value.RefreshToken);
-        return Ok(resultado.Value.Response);
+        AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken);
+        return Ok(resultado.Datos.Response);
     }
 
     [Authorize]
+    [DisableRateLimiting]
     [HttpPost("cerrar")]
     public async Task<IActionResult> CerrarSesion(CancellationToken cancellationToken)
     {
@@ -58,32 +80,66 @@ public sealed class AuthController(AuthService authService, IHostEnvironment env
             await authService.CerrarSesionAsync(token, cancellationToken);
         }
 
-        DeleteRefreshCookie();
+        DeleteAuthCookies();
         return NoContent();
     }
 
-    private void AppendRefreshCookie(string token)
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpGet("yo")]
+    public async Task<IActionResult> ObtenerUsuarioActual(CancellationToken cancellationToken)
     {
-        Response.Cookies.Append(RefreshCookieName, token, new CookieOptions
+        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var idUsuario))
         {
-            HttpOnly = true,
-            Secure = environment.IsProduction(),
-            SameSite = SameSiteMode.Lax,
-            IsEssential = true,
-            Path = "/api/auth",
-            MaxAge = CookieLifetime
-        });
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var usuario = await authService.ObtenerUsuarioActualAsync(idUsuario, cancellationToken);
+        if (usuario is null)
+        {
+            DeleteAuthCookies();
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        return Ok(usuario);
     }
 
-    private void DeleteRefreshCookie()
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-verificacion")]
+    [HttpPost("verificar")]
+    public async Task<IActionResult> VerificarCorreo(
+        [FromBody] VerificarCorreoRequest request, CancellationToken cancellationToken)
     {
-        Response.Cookies.Delete(RefreshCookieName, new CookieOptions
+        var resultado = await registroService.VerificarCorreoAsync(request.Token, cancellationToken);
+        if (!resultado.Ok)
         {
-            HttpOnly = true,
-            Secure = environment.IsProduction(),
-            SameSite = SameSiteMode.Lax,
-            IsEssential = true,
-            Path = "/api/auth"
-        });
+            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
+        }
+
+        return Ok(new { mensaje = resultado.Mensaje });
     }
+
+    private void AppendAuthCookies(string accessToken, string refreshToken)
+    {
+        Response.Cookies.Append(AccessCookieName, accessToken, BuildCookieOptions("/api", AccessCookieLifetime));
+        Response.Cookies.Append(RefreshCookieName, refreshToken, BuildCookieOptions("/api/auth", RefreshCookieLifetime));
+    }
+
+    private void DeleteAuthCookies()
+    {
+        Response.Cookies.Delete(AccessCookieName, BuildCookieOptions("/api", AccessCookieLifetime));
+        Response.Cookies.Delete(RefreshCookieName, BuildCookieOptions("/api/auth", RefreshCookieLifetime));
+    }
+
+    private CookieOptions BuildCookieOptions(string path, TimeSpan maxAge) => new()
+    {
+        HttpOnly = true,
+        Secure = environment.IsProduction(),
+        SameSite = SameSiteMode.Strict,
+        IsEssential = true,
+        Path = path,
+        MaxAge = maxAge
+    };
 }

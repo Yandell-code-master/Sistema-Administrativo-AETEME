@@ -728,6 +728,13 @@
 .btn-aeteme-danger:hover { background: var(--color-secondary-container); }
 .btn-aeteme-danger:active { transform: scale(0.98); }
 
+.btn-aeteme-danger:disabled,
+.btn-aeteme-secondary:disabled,
+.confirm-dialog-close:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .btn-aeteme-danger:focus-visible,
 .btn-aeteme-secondary:focus-visible,
 .admin-menu-btn:focus-visible,
@@ -771,7 +778,15 @@
 
 .input-feedback-error {
     margin: 0;
-    color: var(--color-error);
+    color: var(--color-on-error-container);
+    font-size: var(--font-size-body-sm);
+    line-height: var(--line-height-body-sm);
+    font-weight: 600;
+}
+
+.input-feedback-success {
+    margin: 0;
+    color: color-mix(in oklch, var(--color-tertiary) 60%, var(--color-on-surface));
     font-size: var(--font-size-body-sm);
     line-height: var(--line-height-body-sm);
     font-weight: 600;
@@ -870,10 +885,8 @@
 
 /* ---- Pie del formulario ---- */
 .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--space-sm);
     padding-top: var(--space-md);
     border-top: 1px solid var(--color-surface-container);
@@ -882,6 +895,7 @@
 .form-actions .btn-aeteme-secondary {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-xs);
     border: 1px solid var(--color-outline-variant);
     text-decoration: none;
@@ -904,7 +918,7 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-sm);
-    padding: var(--space-xl) var(--space-lg);
+    padding: var(--space-sm) var(--space-lg) var(--space-xl);
     text-align: center;
 }
 
@@ -915,10 +929,12 @@
     height: 4.5rem;
     border-radius: 50%;
     background: var(--color-surface-container);
-    color: var(--color-tertiary-container);
+    color: var(--color-tertiary);
 }
 
 .success-icon .material-symbols-outlined { font-size: 40px; }
+
+.success-card h2 { margin: 0; }
 
 .success-card .status-chip { margin-top: var(--space-xs); }
 
@@ -947,7 +963,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-sm);
-    margin-top: var(--space-md);
+    margin-top: var(--space-sm);
 }
 
 .success-actions .btn-submit {
@@ -963,6 +979,97 @@
 }
 
 .success-actions .btn-aeteme-secondary .material-symbols-outlined { font-size: 18px; }
+
+/* ============================================================
+   Dashboard operativo
+   ============================================================ */
+/* ---- Tarjetas de resumen ---- */
+.stat-card.dashboard-stat { padding: var(--space-md) var(--space-lg); }
+
+.dashboard-stat-note {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-on-surface-variant);
+}
+
+.dashboard-stat-retry {
+    display: block;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.dashboard-stat .dashboard-stat-icon--tertiary { color: var(--color-tertiary-container); }
+.dashboard-stat .dashboard-stat-icon--secondary { color: var(--color-secondary); }
+.dashboard-stat .dashboard-stat-icon--warning { color: var(--color-warning); }
+.dashboard-stat .dashboard-stat-icon--error { color: var(--color-error); }
+.dashboard-stat .dashboard-stat-icon--primary { color: var(--color-primary); }
+
+/* ---- Secciones y encabezados ---- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+}
+
+.panel-card.dashboard-panel { padding: var(--space-lg); }
+
+.dashboard-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-md);
+}
+
+.dashboard-panel-head h2 { margin: 0; }
+
+.dashboard-text-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dashboard-text-link:disabled {
+    color: var(--color-outline);
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
+/* ---- Estados vacíos ---- */
+.dashboard-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    padding: var(--space-lg) var(--space-md);
+    border: 1px dashed var(--color-outline-variant);
+    border-radius: var(--radius-xl);
+    color: var(--color-on-surface-variant);
+    text-align: center;
+}
+
+.dashboard-empty .material-symbols-outlined {
+    font-size: 32px;
+    color: var(--color-outline);
+}
+
+.dashboard-empty p { max-width: 34rem; }
+
+@media (max-width: 575.98px) {
+    .stat-card.dashboard-stat { padding: var(--space-md); }
+    .panel-card.dashboard-panel { padding: var(--space-md); }
+}
 
 /* ============================================================
    Adaptación a pantallas medianas y pequeñas
@@ -1001,7 +1108,7 @@
 @media (max-width: 575.98px) {
     .admin-user-meta { display: none; }
     .confirm-dialog-body { padding: var(--space-md); }
-    .form-actions > *,
+    .form-actions { grid-template-columns: 1fr; }
     .success-actions > * {
         flex: 1 1 100%;
         justify-content: center;

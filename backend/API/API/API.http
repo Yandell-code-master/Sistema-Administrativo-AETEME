@@ -1,22 +1,21 @@
-@API.http
-@baseUrl = http://localhost:5070
+﻿@API_HostAddress = http://localhost:5070
 
 ### Weather (scaffold original)
-GET {{baseUrl}}/weatherforecast
+GET {{API_HostAddress}}/weatherforecast
 Accept: application/json
 
-### Login (devuelve accessToken y guarda la cookie aeteme_refresh)
-POST {{baseUrl}}/api/auth/login
+### Login (guarda cookies HttpOnly: aeteme_access y aeteme_refresh)
+# @name login
+POST {{API_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
-  "correo": "superadmin@aeteme.local",
-  "contrasena": "12345678"
+  "correo": "superadmin@gmail.com",
+  "contrasena": "{{SEED_SUPERADMIN_PASSWORD}}"
 }
 
-### Renovar sesión (usa la cookie aeteme_refresh y la rota)
-POST {{baseUrl}}/api/auth/renovar
-Cookie: aeteme_refresh={{refreshToken}}
+### Usuario actual (requiere cookie aeteme_access)
+GET {{API_HostAddress}}/api/auth/yo
 
 ### Cerrar sesión (requiere el accessToken del login/renovar)
 POST {{baseUrl}}/api/auth/cerrar
@@ -109,3 +108,34 @@ GET {{baseUrl}}/api/publico/noticias/1
 
 ### Descargar una noticia publicada en PDF
 GET {{baseUrl}}/api/publico/noticias/1/pdf
+### Renovar sesión (usa cookie aeteme_refresh y rota ambas cookies)
+POST {{API_HostAddress}}/api/auth/renovar
+
+### Cerrar sesión (requiere cookie aeteme_access y revoca el refresh)
+POST {{API_HostAddress}}/api/auth/cerrar
+
+### Registrar administrador (requiere sesión de SuperAdministrador)
+POST {{API_HostAddress}}/api/usuarios
+Content-Type: application/json
+
+{
+  "nombreCompleto": "Admin de Prueba",
+  "correo": "admin.prueba@ejemplo.com",
+  "contrasena": "Admin123!"
+}
+
+### Reenviar verificación (requiere sesión de SuperAdministrador)
+POST {{API_HostAddress}}/api/usuarios/reenviar-verificacion
+Content-Type: application/json
+
+{
+  "correo": "admin.prueba@ejemplo.com"
+}
+
+### Verificar correo (público; reemplazar TOKEN)
+POST {{API_HostAddress}}/api/auth/verificar
+Content-Type: application/json
+
+{
+  "token": "TOKEN"
+}

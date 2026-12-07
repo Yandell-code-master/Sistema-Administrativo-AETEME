@@ -1,36 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../layouts/AdminLayout';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Toast from '../components/Toast';
+import { apiFetch, leerMensajeError } from '../lib/api';
 
 interface UsuarioAdmin {
-  id: string;
+  idUsuario: number;
   nombre: string;
   correo: string;
-  avatar: string;
 }
 
-const USUARIOS_INICIALES: UsuarioAdmin[] = [
-  {
-    id: 'u-2',
-    nombre: 'Lic. Roberto Méndez Castro',
-    correo: 'r.mendez@aeteme.cr',
-    avatar: 'RM',
-  },
-  {
-    id: 'u-3',
-    nombre: 'Lic. Gabriel Fallas Mora',
-    correo: 'g.fallas@aeteme.cr',
-    avatar: 'GF',
-  },
-  {
-    id: 'u-4',
-    nombre: 'Prof. Marlon Araya Rojas',
-    correo: 'm.araya@aeteme.cr',
-    avatar: 'MA',
-  },
-];
+interface UsuarioApi {
+  idUsuario: number;
+  nombreCompleto: string;
+  correo: string;
+}
+
+type EstadoCarga = 'cargando' | 'listo' | 'error';
+
+const TRATAMIENTOS = new Set(['lic', 'prof', 'dr', 'dra', 'ing', 'sr', 'sra', 'mtro', 'mtra']);
 
 const normalizar = (texto: string) =>
   texto
@@ -38,15 +27,83 @@ const normalizar = (texto: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
+/* Iniciales del avatar con el mismo estilo que la pantalla original: se saltan los
+   tratamientos (Lic., Prof., Dr.…) y se toman las dos primeras letras significativas. */
+function iniciales(nombreCompleto: string): string {
+  const palabras = nombreCompleto.trim().split(/\s+/).filter(Boolean);
+  const significativas = palabras.filter(
+    (palabra) => !TRATAMIENTOS.has(palabra.replace(/\.$/, '').toLocaleLowerCase('es')),
+  );
+  const nombres = significativas.length > 0 ? significativas : palabras;
+  if (nombres.length === 0) return '?';
+
+  const primera = nombres[0].charAt(0);
+  const segunda = nombres.length > 1 ? nombres[1].charAt(0) : nombres[0].charAt(1);
+  return `${primera}${segunda}`.toLocaleUpperCase('es');
+}
+
+function esUsuarioApi(valor: unknown): valor is UsuarioApi {
+  if (!valor || typeof valor !== 'object') return false;
+  const registro = valor as Record<string, unknown>;
+  return (
+    typeof registro.idUsuario === 'number' &&
+    typeof registro.nombreCompleto === 'string' &&
+    typeof registro.correo === 'string'
+  );
+}
+
 /* Gestión de Usuarios — pantalla exclusiva del SuperAdministrador (RF-SU-01.02).
-   La eliminación de una cuenta es lógica (Activo = 0 en base de datos), pero la
-   cuenta dada de baja se retira de esta vista: el atributo estado/Activo es un
-   detalle de persistencia y no se muestra. */
+   Las cuentas se leen de la API y la baja es lógica (Activo = 0 en base de datos),
+   pero la cuenta dada de baja se retira de esta vista: el atributo estado/Activo es
+   un detalle de persistencia y no se muestra. */
 export default function GestionUsuariosPage() {
   const [termino, setTermino] = useState('');
-  const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>(USUARIOS_INICIALES);
+  const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([]);
+  const [estadoCarga, setEstadoCarga] = useState<EstadoCarga>('cargando');
+  const [intento, setIntento] = useState(0);
   const [destino, setDestino] = useState<UsuarioAdmin | null>(null);
+  const [bajaEnCurso, setBajaEnCurso] = useState(false);
   const [toast, setToast] = useState<{ message: string; icon: string } | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+
+    async function cargarUsuarios() {
+      try {
+        const response = await apiFetch('/api/usuarios');
+        if (!activo) return;
+
+        if (!response.ok) {
+          setEstadoCarga('error');
+          return;
+        }
+
+        const datos: unknown = await response.json();
+        if (!activo) return;
+
+        if (!Array.isArray(datos) || !datos.every(esUsuarioApi)) {
+          setEstadoCarga('error');
+          return;
+        }
+
+        setUsuarios(
+          datos.map((usuario) => ({
+            idUsuario: usuario.idUsuario,
+            nombre: usuario.nombreCompleto,
+            correo: usuario.correo,
+          })),
+        );
+        setEstadoCarga('listo');
+      } catch {
+        if (activo) setEstadoCarga('error');
+      }
+    }
+
+    void cargarUsuarios();
+    return () => {
+      activo = false;
+    };
+  }, [intento]);
 
   const filtrados = useMemo(() => {
     const q = normalizar(termino.trim());
@@ -56,14 +113,33 @@ export default function GestionUsuariosPage() {
     );
   }, [termino, usuarios]);
 
-  function confirmarBaja() {
-    if (!destino) return;
-    setUsuarios((prev) => prev.filter((usuario) => usuario.id !== destino.id));
-    setToast({
-      message: `Cuenta de ${destino.nombre} desactivada correctamente`,
-      icon: 'person_off',
-    });
-    setDestino(null);
+  function reintentar() {
+    setEstadoCarga('cargando');
+    setIntento((valor) => valor + 1);
+  }
+
+  async function confirmarBaja() {
+    if (!destino || bajaEnCurso) return;
+
+    const { idUsuario, nombre } = destino;
+    setBajaEnCurso(true);
+
+    try {
+      const response = await apiFetch(`/api/usuarios/${idUsuario}`, { method: 'DELETE' });
+
+      if (response.ok) {
+        setUsuarios((prev) => prev.filter((usuario) => usuario.idUsuario !== idUsuario));
+        setToast({ message: `Cuenta de ${nombre} desactivada correctamente`, icon: 'person_off' });
+      } else {
+        const mensaje = await leerMensajeError(response);
+        setToast({ message: mensaje ?? 'No se pudo dar de baja la cuenta.', icon: 'error' });
+      }
+    } catch {
+      setToast({ message: 'No se pudo conectar con el servidor.', icon: 'error' });
+    } finally {
+      setBajaEnCurso(false);
+      setDestino(null);
+    }
   }
 
   return (
@@ -109,7 +185,7 @@ export default function GestionUsuariosPage() {
 
         <div className="panel-card">
           <div className="table-scroll">
-            <table className="admin-table">
+            <table className="admin-table" aria-busy={estadoCarga === 'cargando'}>
               <caption className="visually-hidden">
                 Cuentas administrativas registradas en AETEME
               </caption>
@@ -123,9 +199,41 @@ export default function GestionUsuariosPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtrados.length === 0 ? (
+                {estadoCarga === 'cargando' ? (
                   <tr>
-                    <td colSpan={3} className="text-center text-body-sm text-on-surface-variant p-4">
+                    <td
+                      colSpan={3}
+                      className="text-center text-body-sm text-on-surface-variant p-4"
+                    >
+                      <span role="status" aria-live="polite">
+                        Cargando usuarios…
+                      </span>
+                    </td>
+                  </tr>
+                ) : estadoCarga === 'error' ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="text-center text-body-sm text-on-surface-variant p-4"
+                    >
+                      <p className="mb-2" role="alert">
+                        No se pudieron cargar los usuarios.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn-aeteme-primary text-label-md"
+                        onClick={reintentar}
+                      >
+                        Reintentar
+                      </button>
+                    </td>
+                  </tr>
+                ) : filtrados.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="text-center text-body-sm text-on-surface-variant p-4"
+                    >
                       {termino.trim()
                         ? 'Ningún usuario coincide con la búsqueda.'
                         : 'No hay usuarios registrados.'}
@@ -133,16 +241,11 @@ export default function GestionUsuariosPage() {
                   </tr>
                 ) : (
                   filtrados.map((usuario) => (
-                    <tr
-                      key={usuario.id}
-                      className="user-row"
-                      data-nombre={usuario.nombre}
-                      data-correo={usuario.correo}
-                    >
+                    <tr key={usuario.idUsuario} className="user-row">
                       <td>
                         <div className="user-cell">
                           <span className="user-avatar user-avatar--soft" aria-hidden="true">
-                            {usuario.avatar}
+                            {iniciales(usuario.nombre)}
                           </span>
                           <span className="user-name text-on-surface">{usuario.nombre}</span>
                         </div>
@@ -155,8 +258,7 @@ export default function GestionUsuariosPage() {
                       <td className="text-end action-cell">
                         <button
                           type="button"
-                          className="btn-icon-danger js-baja"
-                          data-usuario={usuario.nombre}
+                          className="btn-icon-danger"
                           title={`Dar de baja a ${usuario.nombre}`}
                           aria-label={`Dar de baja a ${usuario.nombre}`}
                           onClick={() => setDestino(usuario)}
@@ -178,10 +280,12 @@ export default function GestionUsuariosPage() {
       <ConfirmDialog
         open={destino !== null}
         title={`Dar de baja a ${destino?.nombre ?? ''}`}
-        description="La cuenta se desactivará y sus tokens se revocarán. El historial se conserva (eliminación lógica)."
         confirmLabel="Dar de baja"
-        onConfirm={confirmarBaja}
-        onClose={() => setDestino(null)}
+        pending={bajaEnCurso}
+        onConfirm={() => void confirmarBaja()}
+        onClose={() => {
+          if (!bajaEnCurso) setDestino(null);
+        }}
       />
 
       <Toast

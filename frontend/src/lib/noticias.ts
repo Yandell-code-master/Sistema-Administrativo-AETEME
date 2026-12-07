@@ -180,6 +180,17 @@ export function crearExtracto(cuerpo: string, maximo = 120): string {
 export const estadoVisible = (noticia: Noticia): EstadoVisible =>
   noticia.activo ? noticia.estado : 'desactivada';
 
+/* Visibilidad en el portal público: activa, publicada y con la fecha de publicación ya
+   alcanzada. La comparten el portal y el Dashboard para contar «noticias publicadas». */
+export function esNoticiaPublicada(noticia: Noticia, ahora: Date = new Date()): boolean {
+  if (!noticia.activo || noticia.estado !== 'publicada' || noticia.fechaPublicacion === null) {
+    return false;
+  }
+
+  const fecha = new Date(noticia.fechaPublicacion);
+  return !Number.isNaN(fecha.getTime()) && fecha.getTime() <= ahora.getTime();
+}
+
 export function filtrarNoticias(noticias: Noticia[], filtros: FiltrosNoticias): Noticia[] {
   const termino = normalizarTexto(filtros.termino.trim());
   const hayFechas = filtros.desde !== '' || filtros.hasta !== '';

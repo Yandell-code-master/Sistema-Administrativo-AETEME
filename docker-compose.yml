@@ -26,9 +26,17 @@ services:
       Jwt__Issuer: "${JWT_ISSUER}"
       Jwt__Audience: "${JWT_AUDIENCE}"
       SeedSuperAdmin__Password: "${SEED_SUPERADMIN_PASSWORD}"
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Port: "1025"
+      Email__Smtp__From: "no-reply@aeteme.local"
+      Email__Smtp__FromName: "AETEME"
+      Email__Smtp__Security: "None"
+      Email__VerificacionUrlBase: "http://localhost:8000/verificar"
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
   db:
     image: postgres:16-alpine
     environment:
@@ -54,6 +62,14 @@ services:
       - "8081:8080"
     depends_on:
       - db
+
+  # Servidor SMTP de desarrollo: captura correos sin enviarlos a buzones reales.
+  # UI web: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   aeteme_pg_data:

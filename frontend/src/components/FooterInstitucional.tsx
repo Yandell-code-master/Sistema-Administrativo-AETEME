@@ -6,7 +6,7 @@ export default function FooterInstitucional() {
         className="d-flex flex-wrap align-items-center justify-content-center gap-3"
         aria-label="Enlaces institucionales"
       >
-        <a className="footer-link" href="#">
+        <a className="footer-link" href="/">
           <span className="material-symbols-outlined" aria-hidden="true">
             public
           </span>

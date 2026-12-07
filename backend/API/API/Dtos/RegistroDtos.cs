@@ -1,0 +1,42 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace API.Dtos;
+
+public sealed class RegistrarAdministradorRequest
+{
+    [Required(ErrorMessage = "El nombre completo es obligatorio.")]
+    [MaxLength(150, ErrorMessage = "El nombre completo no puede superar 150 caracteres.")]
+    public string NombreCompleto { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [EmailAddress(ErrorMessage = "El correo no tiene un formato válido.")]
+    [MaxLength(254, ErrorMessage = "El correo no puede superar 254 caracteres.")]
+    public string Correo { get; init; } = string.Empty;
+
+    [Required(ErrorMessage = "La contraseña es obligatoria.")]
+    public string Contrasena { get; init; } = string.Empty;
+}
+
+public sealed class ReenviarVerificacionRequest
+{
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [EmailAddress(ErrorMessage = "El correo no tiene un formato válido.")]
+    [MaxLength(254, ErrorMessage = "El correo no puede superar 254 caracteres.")]
+    public string Correo { get; init; } = string.Empty;
+}
+
+public sealed class VerificarCorreoRequest
+{
+    [Required(ErrorMessage = "El token es obligatorio.")]
+    public string Token { get; init; } = string.Empty;
+}
+
+public sealed class RegistroUsuarioResponse
+{
+    public required int IdUsuario { get; init; }
+    public required string NombreCompleto { get; init; }
+    public required string Correo { get; init; }
+    public required bool CorreoVerificado { get; init; }
+    public required string Estado { get; init; }
+    public required bool CorreoEnviado { get; init; }
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import LogoMark from '../components/LogoMark';
 import SystemBadge from '../components/SystemBadge';
@@ -8,16 +9,28 @@ import SubmitButton from '../components/SubmitButton';
 import PasswordStrengthMeter from '../components/PasswordStrengthMeter';
 import Toast from '../components/Toast';
 import { validatePassword, INVALID_PASSWORD_MESSAGE } from '../lib/passwordPolicy';
+import { apiFetch, leerMensajeError } from '../lib/api';
 
 const CAMPO = ['nombre', 'correo', 'password', 'confirm'] as const;
 type Campo = (typeof CAMPO)[number];
 
 const PATRON_NOMBRE = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s.-]+$/;
 const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DEMORA_ENVIO = 1100;
 
-/* Registro de un nuevo usuario Administrador
-   Usado por el SuperAdministrador desde Mi Perfil — hoy accesible en /registro. */
+interface RegistroExitoso {
+  nombre: string;
+  correo: string;
+  correoEnviado: boolean;
+}
+
+interface RegistroResponse {
+  nombreCompleto: string;
+  correo: string;
+  correoEnviado: boolean;
+}
+
+/* Registro de un nuevo usuario Administrador.
+   Usado por el SuperAdministrador desde Mi Perfil — accesible en /registro. */
 export default function RegistroPage() {
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
@@ -32,8 +45,10 @@ export default function RegistroPage() {
   });
 
   const [enviando, setEnviando] = useState(false);
-  const [exito, setExito] = useState<{ nombre: string; correo: string } | null>(null);
+  const [reenviando, setReenviando] = useState(false);
+  const [exito, setExito] = useState<RegistroExitoso | null>(null);
   const [toast, setToast] = useState<{ message: string; icon: string } | null>(null);
+  const confirmadas = password !== '' && confirmPassword !== '' && password === confirmPassword;
 
   function validar(): boolean {
     const siguiente: Record<Campo, string> = { nombre: '', correo: '', password: '', confirm: '' };
@@ -50,10 +65,10 @@ export default function RegistroPage() {
     else if (!PATRON_CORREO.test(correoLimpio))
       siguiente.correo = 'Ingrese una dirección de correo válida.';
 
-    if (!password) siguiente.password = 'La contraseña provisional es obligatoria.';
+    if (!password) siguiente.password = 'La contraseña es obligatoria.';
     else if (!validatePassword(password)) siguiente.password = INVALID_PASSWORD_MESSAGE;
 
-    if (!confirmPassword) siguiente.confirm = 'Debe confirmar la contraseña provisional.';
+    if (!confirmPassword) siguiente.confirm = 'Debe confirmar la contraseña.';
     else if (password !== confirmPassword)
       siguiente.confirm = 'Las contraseñas no coinciden. Verifique ambas claves.';
 
@@ -71,11 +86,65 @@ export default function RegistroPage() {
     }
 
     setEnviando(true);
-    await new Promise((resolve) => window.setTimeout(resolve, DEMORA_ENVIO));
+    setToast(null);
+    try {
+      const response = await apiFetch('/api/usuarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombreCompleto: nombre.trim(),
+          correo: correo.trim(),
+          contrasena: password,
+        }),
+      });
 
-    setExito({ nombre: nombre.trim(), correo: correo.trim() });
-    setToast({ message: 'Cuenta creada y correo de verificación enviado', icon: 'check_circle' });
-    setEnviando(false);
+      if (response.ok) {
+        const datos = (await response.json()) as RegistroResponse;
+        setExito({
+          nombre: datos.nombreCompleto,
+          correo: datos.correo,
+          correoEnviado: datos.correoEnviado,
+        });
+        setToast({
+          message: datos.correoEnviado
+            ? 'Cuenta creada y correo de verificación enviado'
+            : 'Cuenta creada, pero no se pudo enviar el correo de verificación',
+          icon: datos.correoEnviado ? 'check_circle' : 'warning',
+        });
+        return;
+      }
+
+      const mensaje = await leerMensajeError(response);
+      if (response.status === 409) {
+        setErrors((prev) => ({
+          ...prev,
+          correo: mensaje ?? 'Ya existe una cuenta registrada con ese correo.',
+        }));
+        return;
+      }
+
+      if (response.status === 400) {
+        setToast({
+          message: mensaje ?? 'Revise los datos del formulario e intente de nuevo.',
+          icon: 'error',
+        });
+        return;
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        setToast({
+          message: 'Su sesión no es válida o no tiene permisos para registrar usuarios.',
+          icon: 'error',
+        });
+        return;
+      }
+
+      setToast({ message: mensaje ?? 'No se pudo registrar el usuario.', icon: 'error' });
+    } catch {
+      setToast({ message: 'No se pudo conectar con el servidor.', icon: 'error' });
+    } finally {
+      setEnviando(false);
+    }
   }
 
   function registrarOtro() {
@@ -87,16 +156,40 @@ export default function RegistroPage() {
     setExito(null);
   }
 
-  function reenviarEnlace() {
-    setToast({
-      message: `Enlace reenviado a ${exito?.correo ?? correo}`,
-      icon: 'forward_to_inbox',
-    });
+  async function reenviarEnlace() {
+    if (!exito || reenviando) return;
+
+    setReenviando(true);
+    try {
+      const response = await apiFetch('/api/usuarios/reenviar-verificacion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo: exito.correo }),
+      });
+      const mensaje = await leerMensajeError(response);
+
+      if (response.ok) {
+        setToast({
+          message: mensaje ?? `Enlace reenviado a ${exito.correo}`,
+          icon: 'forward_to_inbox',
+        });
+        return;
+      }
+
+      setToast({
+        message: mensaje ?? 'No se pudo reenviar el enlace de verificación.',
+        icon: 'error',
+      });
+    } catch {
+      setToast({ message: 'No se pudo conectar con el servidor.', icon: 'error' });
+    } finally {
+      setReenviando(false);
+    }
   }
 
   return (
     <AuthLayout>
-      <header className="text-center mb-4">
+      <header className={`text-center ${exito ? 'mb-2' : 'mb-4'}`}>
         <div className="mb-2">
           <LogoMark />
         </div>
@@ -104,12 +197,6 @@ export default function RegistroPage() {
         <h1 id="titulo-registro" className="text-headline-md text-on-surface mt-1 mb-1">
           Registrar nuevo usuario
         </h1>
-        <p
-          className="text-body-sm text-on-surface-variant mb-0 mx-auto"
-          style={{ maxWidth: '24rem' }}
-        >
-          Creación de la cuenta de un nuevo Administrador por parte del SuperAdministrador.
-        </p>
       </header>
 
       {exito ? (
@@ -133,7 +220,7 @@ export default function RegistroPage() {
           </span>
 
           <p className="text-body-sm text-on-surface-variant mb-0">
-            Enviamos el enlace de activación a{' '}
+            {exito.correoEnviado ? 'Enviamos el enlace de activación a ' : 'No se pudo enviar el correo de activación a '}
             <strong className="text-primary">{exito.correo}</strong>.
           </p>
 
@@ -143,17 +230,17 @@ export default function RegistroPage() {
             </span>
             <span>
               El enlace expira en 24 horas y solo puede usarse una vez. El nuevo usuario no podrá
-              iniciar sesión hasta verificarlo y cambiar su clave provisional.
+              iniciar sesión hasta verificar su cuenta.
             </span>
           </div>
 
           <div className="success-actions">
-            <a className="btn-submit" href="/usuarios/gestion-usuarios.html">
+            <Link className="btn-submit" to="/usuarios">
               <span className="material-symbols-outlined" aria-hidden="true">
                 group
               </span>
               <span>Volver a Gestión de Usuarios</span>
-            </a>
+            </Link>
             <button
               className="btn-aeteme-secondary text-label-md"
               type="button"
@@ -168,11 +255,12 @@ export default function RegistroPage() {
               className="btn-aeteme-secondary text-label-md"
               type="button"
               onClick={reenviarEnlace}
+              disabled={reenviando}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
-                forward_to_inbox
+                {reenviando ? 'progress_activity' : 'forward_to_inbox'}
               </span>
-              <span>Reenviar enlace</span>
+              <span>{reenviando ? 'Reenviando…' : 'Reenviar enlace'}</span>
             </button>
           </div>
         </div>
@@ -204,13 +292,9 @@ export default function RegistroPage() {
                 required
                 minLength={3}
                 maxLength={80}
-                aria-describedby="ayudaNombre"
                 aria-invalid={Boolean(errors.nombre)}
               />
             </div>
-            <p className="input-feedback-helper" id="ayudaNombre">
-              Nombre legal y apellidos según registro de la asociación (3 a 80 caracteres).
-            </p>
             {errors.nombre ? (
               <p className="input-feedback-error" role="alert">
                 {errors.nombre}
@@ -258,41 +342,15 @@ export default function RegistroPage() {
           </div>
 
           <div className="form-group-aeteme">
-            <label className="form-label-aeteme" htmlFor="inputRolVisual">
-              <span>Rol asignado</span>
-            </label>
-            <div className="input-field">
-              <span
-                className="material-symbols-outlined input-icon input-icon-start"
-                aria-hidden="true"
-              >
-                verified
-              </span>
-              <input
-                className="form-control-aeteme"
-                id="inputRolVisual"
-                type="text"
-                value="Administrador"
-                readOnly
-              />
-              <span className="material-symbols-outlined input-icon-end" aria-hidden="true">
-                lock
-              </span>
-              <input type="hidden" name="rol" value="administrador" />
-            </div>
-            <p className="input-feedback-helper">
-              El rol lo asigna el sistema; no puede modificarse. Las facultades de
-              SuperAdministrador no son delegables por este medio.
-            </p>
-          </div>
-
-          <div className="form-group-aeteme">
             <PasswordField
               id="inputPassword"
-              label="Contraseña provisional"
+              label="Contraseña"
               value={password}
-              onChange={setPassword}
-              placeholder="Ingrese contraseña provisional"
+              onChange={(v) => {
+                setPassword(v);
+                if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
+              }}
+              placeholder="Ingrese su contraseña"
               autoComplete="new-password"
               required
               minLength={8}
@@ -308,18 +366,22 @@ export default function RegistroPage() {
           <div className="form-group-aeteme">
             <PasswordField
               id="inputConfirmPassword"
-              label="Confirmar contraseña provisional"
+              label="Confirmar contraseña"
               value={confirmPassword}
-              onChange={setConfirmPassword}
-              placeholder="Repita la contraseña provisional"
+              onChange={(v) => {
+                setConfirmPassword(v);
+                if (errors.confirm) setErrors((prev) => ({ ...prev, confirm: '' }));
+              }}
+              placeholder="Repita la contraseña"
               autoComplete="new-password"
               required
               minLength={8}
             />
-            <p className="input-feedback-helper">
-              Ambas contraseñas deben ser exactamente idénticas.
-            </p>
-            {errors.confirm ? (
+            {confirmadas ? (
+              <p className="input-feedback-success" role="status" aria-live="polite">
+                Las contraseñas coinciden.
+              </p>
+            ) : errors.confirm ? (
               <p className="input-feedback-error" role="alert">
                 {errors.confirm}
               </p>
@@ -327,15 +389,17 @@ export default function RegistroPage() {
           </div>
 
           <div className="form-actions">
-            <a
+            <Link
               className="btn-aeteme-secondary text-label-md"
-              href="/usuarios/gestion-usuarios.html"
+              to="/usuarios"
+              title="Volver a Gestión de Usuarios"
+              aria-label="Volver a Gestión de Usuarios"
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 arrow_back
               </span>
-              <span>Volver a Gestión de Usuarios</span>
-            </a>
+              <span>Volver</span>
+            </Link>
             <SubmitButton
               label={enviando ? 'Creando…' : 'Registrar usuario'}
               icon={enviando ? 'progress_activity' : 'person_add'}
