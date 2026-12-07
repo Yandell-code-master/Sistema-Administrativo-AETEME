@@ -10,16 +10,18 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
 
     <script>
-      // Aplica el tema guardado antes del primer paint (evita FOUC).
+      // Aplica el tema antes del primer paint (evita FOUC).
+      // El tema oscuro es el principal: solo se usa el claro si la
+      // persona lo eligió con el botón de tema.
       (function () {
+        var theme = null;
         try {
-          var saved = localStorage.getItem('aeteme-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (saved === null && prefersDark)) {
-            document.documentElement.classList.add('dark');
-          }
+          theme = localStorage.getItem('aeteme-theme');
         } catch (error) {
-          // localStorage no disponible: se queda el tema claro.
+          // localStorage no disponible: se usa el tema oscuro.
+        }
+        if (theme !== 'light') {
+          document.documentElement.classList.add('dark');
         }
       })();
     </script>
@@ -27,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;0,800;0,900;1,800;1,900&family=JetBrains+Mono:wght@400;600&display=swap"
       rel="stylesheet"
     />
     <link
