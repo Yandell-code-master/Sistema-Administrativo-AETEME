@@ -17,6 +17,97 @@ Content-Type: application/json
 ### Usuario actual (requiere cookie aeteme_access)
 GET {{API_HostAddress}}/api/auth/yo
 
+### Cerrar sesión (requiere el accessToken del login/renovar)
+POST {{baseUrl}}/api/auth/cerrar
+Authorization: Bearer {{accessToken}}
+Cookie: aeteme_refresh={{refreshToken}}
+
+### ---------- Noticias (administración: requieren accessToken) ----------
+
+### Listado con filtros y paginación (todos los parámetros son opcionales)
+### estado: Borrador | Programada | Publicada | Archivada | Desactivada
+### desde / hasta: AAAA-MM-DD (hora de Costa Rica)
+GET {{baseUrl}}/api/noticias?pagina=1&porPagina=5&termino=torneo&categoria=Torneos&estado=Publicada&desde=2026-01-01&hasta=2026-12-31
+Authorization: Bearer {{accessToken}}
+
+### Totales para las tarjetas del listado
+GET {{baseUrl}}/api/noticias/resumen
+Authorization: Bearer {{accessToken}}
+
+### Categorías del catálogo (no requiere sesión); "categoria" al crear debe ser una de estas
+GET {{baseUrl}}/api/noticias/categorias
+
+### Detalle de una noticia
+GET {{baseUrl}}/api/noticias/1
+Authorization: Bearer {{accessToken}}
+
+### Descargar la noticia en PDF
+GET {{baseUrl}}/api/noticias/1/pdf
+Authorization: Bearer {{accessToken}}
+
+### Subir la imagen destacada (PNG o JPG, máximo 2 MB). Devuelve { "ruta": "/api/uploads/noticias/..." }
+POST {{baseUrl}}/api/noticias/imagen
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=AETEMEBoundary
+
+--AETEMEBoundary
+Content-Disposition: form-data; name="archivo"; filename="imagen.png"
+Content-Type: image/png
+
+< ./imagen.png
+--AETEMEBoundary--
+
+### Crear como borrador (la fecha de publicación solo se usa con estado Programada)
+POST {{baseUrl}}/api/noticias
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "titulo": "Nuevo horario de entrenamientos",
+  "cuerpo": "A partir del próximo mes cambia el horario de entrenamientos de la academia.",
+  "categoria": "Comunicados",
+  "estado": "Borrador"
+}
+
+### Crear y programar para una fecha futura (UTC)
+POST {{baseUrl}}/api/noticias
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "titulo": "Clasificatorio intercantonal",
+  "cuerpo": "Se abre la convocatoria para el clasificatorio intercantonal de la región.",
+  "categoria": "Torneos",
+  "estado": "Programada",
+  "fechaPublicacion": "2030-01-15T16:30:00Z"
+}
+
+### Modificar (también sirve para publicar o archivar cambiando el estado)
+PUT {{baseUrl}}/api/noticias/1
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "titulo": "Nuevo horario de entrenamientos",
+  "cuerpo": "A partir del próximo mes cambia el horario de entrenamientos de la academia.",
+  "categoria": "Comunicados",
+  "estado": "Publicada"
+}
+
+### Desactivar (eliminación lógica)
+DELETE {{baseUrl}}/api/noticias/1
+Authorization: Bearer {{accessToken}}
+
+### ---------- Noticias (portal público: sin sesión) ----------
+
+### Listado público (solo noticias activas, publicadas y con fecha cumplida)
+GET {{baseUrl}}/api/publico/noticias?pagina=1&porPagina=9&termino=torneo&categoria=Torneos
+
+### Detalle público
+GET {{baseUrl}}/api/publico/noticias/1
+
+### Descargar una noticia publicada en PDF
+GET {{baseUrl}}/api/publico/noticias/1/pdf
 ### Renovar sesión (usa cookie aeteme_refresh y rota ambas cookies)
 POST {{API_HostAddress}}/api/auth/renovar
 
