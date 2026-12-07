@@ -10,16 +10,18 @@
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
 
     <script>
-      // Aplica el tema guardado antes del primer paint (evita FOUC).
+      // Aplica el tema antes del primer paint (evita FOUC).
+      // El tema oscuro es el principal: solo se usa el claro si la
+      // persona lo eligió con el botón de tema.
       (function () {
+        var theme = null;
         try {
-          var saved = localStorage.getItem('aeteme-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (saved === null && prefersDark)) {
-            document.documentElement.classList.add('dark');
-          }
+          theme = localStorage.getItem('aeteme-theme');
         } catch (error) {
-          // localStorage no disponible: se queda el tema claro.
+          // localStorage no disponible: se usa el tema oscuro.
+        }
+        if (theme !== 'light') {
+          document.documentElement.classList.add('dark');
         }
       })();
     </script>
