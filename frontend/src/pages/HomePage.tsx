@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import GlowingEffect from '../components/GlowingEffect';
 import PortalNavbar from '../components/portal/PortalNavbar';
 import PortalFooter from '../components/portal/PortalFooter';
 import PaletaIcon from '../components/portal/PaletaIcon';
-import { useNoticias } from '../lib/noticiasStore';
-import { crearExtracto, esNoticiaPublicada, formatearFecha } from '../lib/noticias';
-import type { CategoriaNoticia } from '../lib/noticias';
+import { formatearFecha } from '../lib/noticias';
+import { obtenerNoticiasPublicas } from '../lib/noticiasPublicas';
+import type { NoticiaPublica } from '../lib/noticiasPublicas';
 import {
   APLICACIONES,
   CIFRAS,
@@ -34,6 +34,41 @@ function useAhora(intervaloMs = 1000): number {
   }, [intervaloMs]);
 
   return ahora;
+}
+
+type EstadoCarga = 'cargando' | 'listo' | 'error';
+
+/* Las 3 noticias más recientes del portal público (GET /api/publico/noticias).
+   La API ya filtra las activas y publicadas y las ordena por fecha. */
+function useUltimasNoticias() {
+  const [estado, setEstado] = useState<EstadoCarga>('cargando');
+  const [noticias, setNoticias] = useState<NoticiaPublica[]>([]);
+  const [intento, setIntento] = useState(0);
+
+  useEffect(() => {
+    const controlador = new AbortController();
+
+    obtenerNoticiasPublicas({ pagina: 1, porPagina: 3 }, controlador.signal)
+      .then((pagina) => {
+        setNoticias(pagina.items);
+        setEstado('listo');
+      })
+      .catch(() => {
+        // Al desmontar se cancela la petición: no es un error que deba mostrarse.
+        if (!controlador.signal.aborted) {
+          setEstado('error');
+        }
+      });
+
+    return () => controlador.abort();
+  }, [intento]);
+
+  const reintentar = useCallback(() => {
+    setEstado('cargando');
+    setIntento((valor) => valor + 1);
+  }, []);
+
+  return { estado, noticias, reintentar };
 }
 
 interface EncabezadoSeccionProps {
@@ -64,7 +99,8 @@ function EncabezadoSeccion({
   );
 }
 
-const ICONO_CATEGORIA: Record<CategoriaNoticia, string> = {
+/* Ícono de respaldo cuando la noticia no tiene imagen destacada. */
+const ICONO_CATEGORIA: Record<string, string> = {
   Torneos: 'emoji_events',
   Comunicados: 'campaign',
   Resultados: 'scoreboard',
@@ -94,22 +130,7 @@ function partesCuentaRegresiva(ms: number) {
 
 export default function HomePage() {
   const ahora = useAhora();
-  const noticias = useNoticias();
-
-  // Se recalcula al cambiar de minuto, no en cada segundo del reloj.
-  const minuto = Math.floor(ahora / 60000);
-
-  // Solo lo visible al público: activa, publicada y con fecha alcanzada (RF-SN-01.01.06).
-  const ultimasNoticias = useMemo(() => {
-    const fecha = new Date(minuto * 60000);
-    return noticias
-      .filter((noticia) => esNoticiaPublicada(noticia, fecha))
-      .sort(
-        (a, b) =>
-          new Date(b.fechaPublicacion ?? 0).getTime() - new Date(a.fechaPublicacion ?? 0).getTime(),
-      )
-      .slice(0, 3);
-  }, [noticias, minuto]);
+  const { estado: estadoNoticias, noticias: ultimasNoticias, reintentar } = useUltimasNoticias();
 
   const proximosEventos = EVENTOS_PUBLICOS.filter(
     (evento) => new Date(evento.fecha).getTime() > ahora,
@@ -363,33 +384,61 @@ export default function HomePage() {
               descripcion="Entérese de los torneos, resultados y comunicados más recientes de la asociación."
             />
 
-            {ultimasNoticias.length > 0 ? (
+            {estadoNoticias === 'cargando' ? (
+              <div className="row g-4" aria-busy="true" aria-label="Cargando noticias">
+                {[0, 1, 2].map((indice) => (
+                  <div key={indice} className="col-12 col-md-6 col-lg-4">
+                    <div className="home-news home-news--skeleton" aria-hidden="true">
+                      <div className="home-news__media" />
+                      <div className="home-news__body">
+                        <span className="home-skeleton home-skeleton--sm" />
+                        <span className="home-skeleton home-skeleton--lg" />
+                        <span className="home-skeleton" />
+                        <span className="home-skeleton" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : estadoNoticias === 'error' ? (
+              <div className="home-empty" role="alert">
+                <p>No pudimos cargar las noticias en este momento.</p>
+                <button
+                  type="button"
+                  className="home-btn home-btn--outline home-btn--sm"
+                  onClick={reintentar}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    refresh
+                  </span>
+                  Reintentar
+                </button>
+              </div>
+            ) : ultimasNoticias.length > 0 ? (
               <div className="row g-4">
                 {ultimasNoticias.map((noticia) => (
-                  <div key={noticia.id} className="col-12 col-md-6 col-lg-4">
+                  <div key={noticia.idNoticia} className="col-12 col-md-6 col-lg-4">
                     <article className="home-news glow-host">
                       <GlowingEffect disabled={false} spread={40} proximity={48} borderWidth={2} />
                       <div className="home-news__media">
-                        {noticia.imagenUrl ? (
-                          <img src={noticia.imagenUrl} alt="" loading="lazy" />
+                        {noticia.rutaImagenDestacada ? (
+                          <img src={noticia.rutaImagenDestacada} alt="" loading="lazy" />
                         ) : (
                           <span
                             className="material-symbols-outlined home-news__placeholder"
                             aria-hidden="true"
                           >
-                            {ICONO_CATEGORIA[noticia.categoria]}
+                            {ICONO_CATEGORIA[noticia.categoria] ?? 'newspaper'}
                           </span>
                         )}
                         <span className="home-badge home-news__badge">{noticia.categoria}</span>
                       </div>
                       <div className="home-news__body">
-                        {noticia.fechaPublicacion ? (
-                          <time className="home-news__date" dateTime={noticia.fechaPublicacion}>
-                            {formatearFecha(noticia.fechaPublicacion)}
-                          </time>
-                        ) : null}
+                        <time className="home-news__date" dateTime={noticia.fechaPublicacion}>
+                          {formatearFecha(noticia.fechaPublicacion)}
+                        </time>
                         <h3 className="home-news__title">{noticia.titulo}</h3>
-                        <p className="home-news__excerpt">{crearExtracto(noticia.cuerpo, 140)}</p>
+                        <p className="home-news__excerpt">{noticia.extracto}</p>
                       </div>
                     </article>
                   </div>
