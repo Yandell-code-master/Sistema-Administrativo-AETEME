@@ -7,6 +7,9 @@ import RegistroPage from './pages/RegistroPage';
 import GestionUsuariosPage from './pages/GestionUsuariosPage';
 import NoticiasPage from './pages/NoticiasPage';
 import NoticiaFormPage from './pages/NoticiaFormPage';
+import VerificarCorreoPage from './pages/VerificarCorreoPage';
+import DashboardPage from './pages/DashboardPage';
+import PerfilPage from './pages/PerfilPage';
 import EventosPage from './pages/EventosPage';
 import EventosPublicPage from './pages/EventosPublicPage';
 import PatrocinadoresPage from './pages/PatrocinadoresPage';
@@ -20,6 +23,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/verificar" element={<VerificarCorreoPage />} />
+          <Route path="/eventos-publico" element={<EventosPublicPage />} />
+          <Route path="/patrocinadores-publico" element={<PatrocinadoresPublicPage />} />
 
           <Route
             path="/dashboard"
@@ -53,25 +58,50 @@ export default function App() {
               </RequireAuth>
             }
           />
+          <Route
+            path="/eventos"
+            element={
+              <RequireAuth>
+                <EventosPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/patrocinadores"
+            element={
+              <RequireAuth>
+                <PatrocinadoresPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/usuarios"
+            element={
+              <RequireAuth roles={['SuperAdministrador']}>
+                <GestionUsuariosPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/perfil"
+            element={
+              <RequireAuth>
+                <PerfilPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/registro"
+            element={
+              <RequireAuth roles={['SuperAdministrador']}>
+                <RegistroPage />
+              </RequireAuth>
+            }
+          />
 
-      {/*
-      Este otro componente lo que hace es obtiene el context o estado del BrowserRouter y mira cual es la ruta actual y dependiendo de eso 
-      va a renderizar un componente u otro.
-      */}
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/registro" element={<RegistroPage />} />
-        <Route path="/usuarios" element={<GestionUsuariosPage />} />
-        <Route path="/noticias" element={<NoticiasPage />} />
-        <Route path="/noticias/nueva" element={<NoticiaFormPage />} />
-        <Route path="/noticias/:id/editar" element={<NoticiaFormPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-        <Route path="/eventos" element={<EventosPage />} />
-        <Route path="/eventos-publico" element={<EventosPublicPage />} />
-        <Route path="/patrocinadores" element={<PatrocinadoresPage />} />
-        <Route path="/patrocinadores-publico" element={<PatrocinadoresPublicPage />} />
-      </Routes>
-    </BrowserRouter>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </SesionProvider>
   );
 }
