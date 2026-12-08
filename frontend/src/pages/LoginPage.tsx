@@ -1,6 +1,6 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import LogoMark from '../components/LogoMark';
 import SystemBadge from '../components/SystemBadge';
@@ -10,13 +10,28 @@ import TextField from '../components/TextField';
 import PasswordField from '../components/PasswordField';
 import SubmitButton from '../components/SubmitButton';
 import FooterInstitucional from '../components/FooterInstitucional';
+import { apiFetch } from '../lib/api';
+import { useSesion } from '../auth/sesion';
+import type { UsuarioSesion } from '../auth/sesion';
+
+interface LoginResponse {
+  usuario: UsuarioSesion;
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { estado, iniciarSesion } = useSesion();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [alertType, setAlertType] = useState<DynamicAlertType | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const destino = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+
+  if (estado === 'autenticado') {
+    return <Navigate to={destino || '/dashboard'} replace />;
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,14 +45,21 @@ export default function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ correo, contrasena: password }),
       });
 
       if (response.ok) {
-        navigate('/');
+        const datos = (await response.json()) as LoginResponse;
+        iniciarSesion(datos.usuario);
+        navigate(destino || '/dashboard', { replace: true });
+        return;
+      }
+
+      if (response.status === 403) {
+        setAlertType('unverified');
         return;
       }
 

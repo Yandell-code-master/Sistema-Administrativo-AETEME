@@ -5,6 +5,13 @@ const ALERTS = {
     title: 'Fallo de Autenticación',
     message: 'El correo o la contraseña no son correctos. Verifique y vuelva a intentar.',
   },
+  unverified: {
+    variant: 'alert-error',
+    icon: 'mark_email_unread',
+    title: 'Correo pendiente de verificación',
+    message:
+      'Debe verificar su correo antes de iniciar sesión. Revise su bandeja o solicite un nuevo enlace al administrador.',
+  },
   error: {
     variant: 'alert-error',
     icon: 'error',

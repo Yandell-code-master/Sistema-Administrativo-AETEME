@@ -2,9 +2,11 @@ using System.Text;
 using API.Data;
 using API.Models;
 using API.Services;
+using API.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 
@@ -19,12 +21,25 @@ builder.Services.AddDbContext<AetemeDbContext>(options => options.UseNpgsql(conn
 
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<NoticiaService>();
+builder.Services.AddScoped<ImagenService>();
+builder.Services.AddScoped<NoticiaPdfService>();
+
+// Publica automáticamente las noticias programadas cuando llega su fecha.
+builder.Services.AddHostedService<PublicacionProgramadaWorker>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<RegistroService>();
+builder.Services.AddScoped<UsuariosService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
 {
     throw new InvalidOperationException("Jwt:Key debe configurarse con al menos 32 caracteres.");
 }
+
+var emailOptions = builder.Configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>() ?? new EmailOptions();
+emailOptions.EnsureValid(builder.Environment.IsProduction());
 
 // Se crea la autenticacion con JWT
 builder.Services
@@ -40,7 +55,22 @@ builder.Services
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
+            ClockSkew = TimeSpan.Zero,
+            RoleClaimType = "rol"
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (string.IsNullOrEmpty(context.Token) &&
+                    context.Request.Cookies.TryGetValue("aeteme_access", out var accessToken))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
         };
     });
 
@@ -49,7 +79,62 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddRateLimiter(options =>
 {
+    // Respuesta estándar cuando se supera el límite (por defecto sería 503).
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Endpoints públicos: el límite se lleva por dirección IP.
+    options.AddPolicy("publico", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 60,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0
+        }));
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        context.HttpContext.Response.ContentType = "application/json";
+
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            var seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+            context.HttpContext.Response.Headers.RetryAfter =
+                seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        await context.HttpContext.Response.WriteAsync(
+            "{\"mensaje\":\"Demasiadas solicitudes. Intente de nuevo más tarde.\"}",
+            cancellationToken);
+    };
+
     options.AddFixedWindowLimiter("auth", limiter =>
+    {
+        limiter.PermitLimit = 10;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiter.QueueLimit = 0;
+    });
+
+    options.AddFixedWindowLimiter("auth-renovacion", limiter =>
+    {
+        limiter.PermitLimit = 60;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiter.QueueLimit = 0;
+    });
+
+    options.AddFixedWindowLimiter("registro", limiter =>
+    {
+        limiter.PermitLimit = 10;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiter.QueueLimit = 0;
+    });
+
+    options.AddFixedWindowLimiter("auth-verificacion", limiter =>
     {
         limiter.PermitLimit = 10;
         limiter.Window = TimeSpan.FromMinutes(1);
@@ -64,6 +149,16 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+// Imágenes subidas por el sistema (noticias, y más adelante logotipos). Bajo /api para que el proxy de Vite las alcance.
+var carpetaUploads = ImagenService.ObtenerCarpetaRaiz(app.Configuration, app.Environment.ContentRootPath);
+Directory.CreateDirectory(carpetaUploads);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(carpetaUploads),
+    RequestPath = "/api/uploads",
+    OnPrepareResponse = contexto => contexto.Context.Response.Headers["X-Content-Type-Options"] = "nosniff"
+});
 
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -115,6 +210,15 @@ static async Task AplicarMigracionesYInicializarAsync(WebApplication app)
                 await db.SaveChangesAsync();
                 logger.LogInformation("SuperAdministrador inicial creado para {Correo}", seedEmail);
             }
+        }
+
+        // Categorías de noticias sugeridas en el diseño de datos; solo se cargan si el catálogo está vacío.
+        await NoticiasSeed.SembrarCategoriasAsync(db, logger);
+
+        // Noticias de ejemplo para desarrollo; solo se cargan si la tabla está vacía.
+        if (app.Environment.IsDevelopment())
+        {
+            await NoticiasSeed.SembrarNoticiasDeEjemploAsync(db, logger);
         }
     }
     catch (Exception ex)

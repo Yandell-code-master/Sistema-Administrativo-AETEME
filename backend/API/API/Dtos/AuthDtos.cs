@@ -16,7 +16,6 @@ public sealed class LoginRequest
 
 public sealed class AuthResponse
 {
-    public required string AccessToken { get; init; }
     public required int ExpiresIn { get; init; }
     public required UsuarioResponse Usuario { get; init; }
 }

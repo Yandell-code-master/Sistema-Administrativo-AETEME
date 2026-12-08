@@ -1,16 +1,34 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
+import { useSesion } from '../auth/sesion';
+import { esSuperAdministrador } from '../lib/roles';
 
 interface AdminLayoutProps {
   children: ReactNode;
+}
+
+function obtenerIniciales(nombreCompleto: string): string {
+  const partes = nombreCompleto
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const iniciales = partes.slice(0, 2).map((parte) => parte[0]?.toUpperCase() ?? '');
+  return iniciales.join('') || 'U';
+}
+
+function etiquetaRol(rol: string): string {
+  return rol === 'SuperAdministrador' ? 'SuperAdministrador' : 'Administrador';
 }
 
 /* Layout del panel administrativo: barra lateral con secciones y encabezado superior.
    Replica la estructura del legacy (admin-body + admin-sidebar + admin-header). */
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { usuario, cerrarSesion } = useSesion();
+  const navigate = useNavigate();
+  const puedeGestionarUsuarios = esSuperAdministrador(usuario?.rol);
 
   useEffect(() => {
     const onKeyDown = (evento: KeyboardEvent) => {
@@ -22,6 +40,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `sidebar-link${isActive ? ' is-active' : ''}`;
+
+  async function handleCerrarSesion() {
+    await cerrarSesion();
+    navigate('/login', { replace: true });
+  }
+
+  const nombre = usuario?.nombreCompleto ?? 'Usuario';
+  const rol = etiquetaRol(usuario?.rol ?? 'Administrador');
 
   return (
     <div className="admin-body">
@@ -55,26 +81,30 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               Dashboard
             </NavLink>
 
-            <span className="sidebar-group-label text-label-sm">
-              <span>Seguridad &amp; Control</span>
-              <span className="sidebar-badge">SuperAdmin</span>
-            </span>
-            <NavLink to="/usuarios" className={linkClass} onClick={() => setIsOpen(false)}>
-              <span className="d-flex align-items-center gap-2">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  manage_accounts
+            {puedeGestionarUsuarios ? (
+              <>
+                <span className="sidebar-group-label text-label-sm">
+                  <span>Seguridad &amp; Control</span>
+                  <span className="sidebar-badge">SuperAdmin</span>
                 </span>
-                Gestión de Usuarios
-              </span>
-            </NavLink>
-            <a className="sidebar-link" href="#">
-              <span className="d-flex align-items-center gap-2">
-                <span className="material-symbols-outlined" aria-hidden="true">
-                  history_edu
+                <NavLink to="/usuarios" className={linkClass} onClick={() => setIsOpen(false)}>
+                  <span className="d-flex align-items-center gap-2">
+                    <span className="material-symbols-outlined" aria-hidden="true">
+                      manage_accounts
+                    </span>
+                    Gestión de Usuarios
+                  </span>
+                </NavLink>
+                <span className="sidebar-link" aria-disabled="true" title="Disponible próximamente">
+                  <span className="d-flex align-items-center gap-2">
+                    <span className="material-symbols-outlined" aria-hidden="true">
+                      history_edu
+                    </span>
+                    Bitácora Auditoría
+                  </span>
                 </span>
-                Bitácora Auditoría
-              </span>
-            </a>
+              </>
+            ) : null}
 
             <span className="sidebar-group-label text-label-sm">Gestión Contenido</span>
             <NavLink to="/noticias" className={linkClass} onClick={() => setIsOpen(false)}>
@@ -97,12 +127,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             </NavLink>
 
             <span className="sidebar-group-label text-label-sm">Cuenta</span>
-            <a className="sidebar-link" href="#">
-              <span className="material-symbols-outlined" aria-hidden="true">
-                badge
+            <NavLink to="/perfil" className={linkClass} onClick={() => setIsOpen(false)}>
+              <span className="d-flex align-items-center gap-2">
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  badge
+                </span>
+                Mi Perfil
               </span>
-              Mi Perfil
-            </a>
+            </NavLink>
           </nav>
         </div>
       </aside>
@@ -134,22 +166,30 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         <div className="admin-header-user">
           <div className="admin-user-meta">
             <span className="admin-user-name text-label-md">
-              Licda. Carmen Solís
-              <span className="material-symbols-outlined" aria-hidden="true">
-                workspace_premium
-              </span>
+              {nombre}
+              {puedeGestionarUsuarios ? (
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  workspace_premium
+                </span>
+              ) : null}
             </span>
-            <span className="admin-user-role">SuperAdministrador</span>
+            <span className="admin-user-role">{rol}</span>
           </div>
           <span className="admin-avatar" aria-hidden="true">
-            CS
+            {obtenerIniciales(nombre)}
           </span>
           <ThemeToggle inline />
-          <a className="btn-logout" href="/" title="Cerrar sesión" aria-label="Cerrar sesión">
+          <button
+            type="button"
+            className="btn-logout"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            onClick={() => void handleCerrarSesion()}
+          >
             <span className="material-symbols-outlined" aria-hidden="true">
               logout
             </span>
-          </a>
+          </button>
         </div>
       </header>
 

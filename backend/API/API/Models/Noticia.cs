@@ -4,18 +4,27 @@ public sealed class Noticia
 {
     public int IdNoticia { get; set; }
 
+    public int IdCategoriaNoticia { get; set; }
+
+    public CategoriaNoticia CategoriaNoticia { get; set; } = null!;
+
+    public int IdEstadoNoticia { get; set; }
+
+    public EstadoNoticia EstadoNoticia { get; set; } = null!;
+
     public string Titulo { get; set; } = null!;
 
     public string Cuerpo { get; set; } = null!;
 
+    /// <summary>Futura si la noticia está Programada; null mientras es un Borrador.</summary>
     public DateTime? FechaPublicacion { get; set; }
 
     public string? RutaImagenDestacada { get; set; }
 
+    /// <summary>Eliminación lógica: false = desactivada y retirada del portal público.</summary>
     public bool Activo { get; set; } = true;
 
-    public string Categoria { get; set; } = null!;
+    public DateTime FechaCreacion { get; set; }
 
-    /// <summary>Se persiste como texto (varchar) mediante una conversión de EF Core.</summary>
-    public EstadoNoticia Estado { get; set; }
+    public DateTime? FechaModificacion { get; set; }
 }
