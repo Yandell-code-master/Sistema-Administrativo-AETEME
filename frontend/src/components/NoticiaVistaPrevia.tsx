@@ -1,8 +1,6 @@
-import type { CategoriaNoticia } from '../lib/noticias';
-
 interface NoticiaVistaPreviaProps {
   titulo: string;
-  categoria: CategoriaNoticia | '';
+  categoria: string;
   fecha: string;
   extracto: string;
   imagenUrl: string | null;

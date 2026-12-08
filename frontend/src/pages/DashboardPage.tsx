@@ -1,10 +1,9 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import AdminLayout from '../layouts/AdminLayout';
 import { useSesion } from '../auth/sesion';
 import { esSuperAdministrador } from '../lib/roles';
 import { apiFetch } from '../lib/api';
-import { esNoticiaPublicada } from '../lib/noticias';
-import { useNoticias } from '../lib/noticiasStore';
+import { obtenerResumenNoticias } from '../lib/noticiasAdmin';
 
 /* Umbral de «convenio próximo a vencer» (RF-SP-01.01.05). Los documentos no fijan el
    valor; se acordó 30 días. Se aplicará cuando exista el módulo de patrocinadores. */
@@ -78,13 +77,13 @@ function EstadoVacio({ icono, mensaje }: { icono: string; mensaje: string }) {
    Exclusivo de Administradores y SuperAdministradores; este último ve además la
    cantidad de administradores. */
 export default function DashboardPage() {
-  const noticias = useNoticias();
   const { usuario } = useSesion();
   const puedeGestionarUsuarios = esSuperAdministrador(usuario?.rol);
 
   const [estadoAdministradores, setEstadoAdministradores] = useState<EstadoCarga>('cargando');
   const [totalAdministradores, setTotalAdministradores] = useState(0);
   const [intento, setIntento] = useState(0);
+  const [noticiasPublicadas, setNoticiasPublicadas] = useState(0);
 
   useEffect(() => {
     if (!puedeGestionarUsuarios) return;
@@ -122,12 +121,23 @@ export default function DashboardPage() {
     };
   }, [puedeGestionarUsuarios, intento]);
 
-  const publicadas = useMemo(
-    () => noticias.filter((noticia) => esNoticiaPublicada(noticia)),
-    [noticias],
-  );
+  useEffect(() => {
+    let activo = true;
+    async function cargarResumenNoticias() {
+      try {
+        const resumen = await obtenerResumenNoticias();
+        if (activo) setNoticiasPublicadas(resumen.publicadas);
+      } catch {
+        // El dashboard se mantiene usable aunque falle el resumen de noticias.
+      }
+    }
+    void cargarResumenNoticias();
+    return () => {
+      activo = false;
+    };
+  }, []);
 
-  const tarjetas = construirTarjetas(publicadas.length);
+  const tarjetas = construirTarjetas(noticiasPublicadas);
 
   function reintentarAdministradores() {
     setEstadoAdministradores('cargando');
