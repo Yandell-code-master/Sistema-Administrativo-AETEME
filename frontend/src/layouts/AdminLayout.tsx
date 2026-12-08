@@ -113,18 +113,18 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </span>
               Noticias Deportivas
             </NavLink>
-            <span className="sidebar-link" aria-disabled="true" title="Disponible próximamente">
+            <NavLink to="/eventos" className={linkClass} onClick={() => setIsOpen(false)}>
               <span className="material-symbols-outlined" aria-hidden="true">
                 emoji_events
               </span>
               Eventos &amp; Torneos
-            </span>
-            <span className="sidebar-link" aria-disabled="true" title="Disponible próximamente">
+            </NavLink>
+            <NavLink to="/patrocinadores" className={linkClass} onClick={() => setIsOpen(false)}>
               <span className="material-symbols-outlined" aria-hidden="true">
                 handshake
               </span>
               Patrocinadores
-            </span>
+            </NavLink>
 
             <span className="sidebar-group-label text-label-sm">Cuenta</span>
             <NavLink to="/perfil" className={linkClass} onClick={() => setIsOpen(false)}>
