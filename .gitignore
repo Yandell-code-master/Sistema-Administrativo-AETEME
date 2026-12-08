@@ -22,6 +22,9 @@ dist/
 **/*.md
 **/*.docx
 
+# Imágenes subidas por el sistema (noticias, logotipos) durante el desarrollo
+backend/API/API/uploads/
+
 # Skills de OpenCode compartidas por el equipo
 .opencode/skills/**/*.md
 

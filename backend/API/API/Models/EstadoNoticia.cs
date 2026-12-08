@@ -1,12 +1,14 @@
 namespace API.Models;
 
 /// <summary>
-/// Estados del flujo de publicación de una noticia.
+/// Catálogo de estados del flujo de publicación de una noticia: Borrador, Programada, Publicada y
+/// Archivada. Los valores y sus Id son fijos y el código los referencia con <see cref="EstadoNoticiaId"/>.
 /// </summary>
-public enum EstadoNoticia
+public sealed class EstadoNoticia
 {
-    Borrador,
-    Programada,
-    Publicada,
-    Archivada
+    public int IdEstadoNoticia { get; set; }
+
+    public string Nombre { get; set; } = null!;
+
+    public ICollection<Noticia> Noticias { get; set; } = [];
 }
