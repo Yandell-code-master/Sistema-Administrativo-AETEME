@@ -116,7 +116,7 @@ public class AuthServiceTests
         config["Jwt:Issuer"] = "AETEME";
         config["Jwt:Audience"] = "AETEME-Web";
 
-        return new AuthService(db, new TokenService(config));
+        return new AuthService(db, new TokenService(config), CrearRegistroService(db, new FakeEmailSender()));
     }
 
     private static RegistroService CrearRegistroService(AetemeDbContext db, FakeEmailSender email)
