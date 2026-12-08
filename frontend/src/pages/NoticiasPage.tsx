@@ -1,88 +1,190 @@
-import { useCallback, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AdminLayout from '../layouts/AdminLayout';
 import ConfirmDialog from '../components/ConfirmDialog';
 import NoticiaEstadoChip from '../components/NoticiaEstadoChip';
 import Toast from '../components/Toast';
+import { apiFetch } from '../lib/api';
 import {
-  CATEGORIAS_NOTICIA,
-  ESTADOS_NOTICIA,
   ETIQUETA_ESTADO,
+  ESTADOS_NOTICIA,
   FILTROS_VACIOS,
-  contarPorEstado,
-  crearExtracto,
-  esCategoriaNoticia,
   esEstadoVisible,
-  estadoVisible,
-  filtrarNoticias,
+  estadoFiltroApi,
+  estadoVisibleDe,
   formatearFecha,
   hayFiltrosActivos,
   leerAviso,
+  mapearListado,
 } from '../lib/noticias';
-import type { AvisoNoticias, FiltrosNoticias, Noticia } from '../lib/noticias';
-import { desactivarNoticia, useNoticias } from '../lib/noticiasStore';
+import type { AvisoNoticias, FiltrosNoticias, NoticiaListado } from '../lib/noticias';
+import {
+  desactivarNoticia,
+  listarCategorias,
+  listarNoticias,
+  obtenerResumenNoticias,
+} from '../lib/noticiasAdmin';
+import type { NoticiaResumenApi } from '../lib/noticiasAdmin';
 
-const POR_PAGINA = 5;
+const POR_PAGINA = 10;
+
+const RESUMEN_VACIO: NoticiaResumenApi = {
+  borradores: 0,
+  programadas: 0,
+  publicadas: 0,
+  archivadas: 0,
+  desactivadas: 0,
+};
 
 const TARJETAS_RESUMEN = [
-  { estado: 'publicada', etiqueta: 'Publicadas', icono: 'public' },
-  { estado: 'programada', etiqueta: 'Programadas', icono: 'schedule' },
-  { estado: 'borrador', etiqueta: 'Borradores', icono: 'edit_note' },
-  { estado: 'archivada', etiqueta: 'Archivadas', icono: 'inventory_2' },
+  { clave: 'publicadas', etiqueta: 'Publicadas', icono: 'public', estado: 'publicada' },
+  { clave: 'programadas', etiqueta: 'Programadas', icono: 'schedule', estado: 'programada' },
+  { clave: 'borradores', etiqueta: 'Borradores', icono: 'edit_note', estado: 'borrador' },
+  { clave: 'archivadas', etiqueta: 'Archivadas', icono: 'inventory_2', estado: 'archivada' },
 ] as const;
 
-/* Noticias Deportivas — listado administrativo del Subsistema de Noticias (RF-SN-01.01).
-   Lo usan el Administrador y el SuperAdministrador. */
 export default function NoticiasPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const noticias = useNoticias();
 
   const [filtros, setFiltros] = useState<FiltrosNoticias>(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
-  const [destino, setDestino] = useState<Noticia | null>(null);
-  // El formulario deja su aviso (creada, modificada...) en el estado de la navegación.
+  const [noticias, setNoticias] = useState<NoticiaListado[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(1);
+  const [resumen, setResumen] = useState<NoticiaResumenApi>(RESUMEN_VACIO);
+  const [categorias, setCategorias] = useState<string[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [destino, setDestino] = useState<NoticiaListado | null>(null);
+  const [desactivando, setDesactivando] = useState(false);
+  const [recarga, setRecarga] = useState(0);
   const [toast, setToast] = useState<AvisoNoticias | null>(() => leerAviso(location.state));
-
-  const totales = useMemo(() => contarPorEstado(noticias), [noticias]);
-  const filtradas = useMemo(() => filtrarNoticias(noticias, filtros), [noticias, filtros]);
-
-  // La página se acota al calcularla: si los filtros reducen el listado no queda fuera de rango.
-  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA));
-  const paginaActual = Math.min(pagina, totalPaginas);
-  const inicio = (paginaActual - 1) * POR_PAGINA;
-  const visibles = filtradas.slice(inicio, inicio + POR_PAGINA);
 
   const cerrarToast = useCallback(() => {
     setToast(null);
-    // Se limpia el estado de la navegación para que el aviso no reaparezca al recargar.
     if (location.state !== null) navigate(location.pathname, { replace: true, state: null });
   }, [navigate, location.pathname, location.state]);
 
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      try {
+        const data = await listarCategorias();
+        if (activo) setCategorias(data);
+      } catch {
+        // Si falla, el filtro de categoría queda vacío pero la página sigue usable.
+      }
+    }
+    void cargar();
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      try {
+        const data = await obtenerResumenNoticias();
+        if (activo) setResumen(data);
+      } catch {
+        // El resumen es secundario; no bloquea el listado.
+      }
+    }
+    void cargar();
+    return () => {
+      activo = false;
+    };
+  }, [recarga]);
+
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      try {
+        const data = await listarNoticias({
+          termino: filtros.termino,
+          categoria: filtros.categoria,
+          estado: estadoFiltroApi(filtros.estado),
+          desde: filtros.desde,
+          hasta: filtros.hasta,
+          pagina,
+          porPagina: POR_PAGINA,
+        });
+        if (!activo) return;
+        setNoticias(data.items.map(mapearListado));
+        setTotal(data.total);
+        setTotalPaginas(Math.max(1, data.totalPaginas));
+        setError(null);
+      } catch (e) {
+        if (!activo) return;
+        setError(e instanceof Error ? e.message : 'No se pudo cargar el listado de noticias.');
+        setNoticias([]);
+        setTotal(0);
+        setTotalPaginas(1);
+      } finally {
+        if (activo) setCargando(false);
+      }
+    }
+    void cargar();
+    return () => {
+      activo = false;
+    };
+  }, [filtros, pagina, recarga]);
+
   function cambiarFiltro<K extends keyof FiltrosNoticias>(campo: K, valor: FiltrosNoticias[K]) {
+    setCargando(true);
     setFiltros((previos) => ({ ...previos, [campo]: valor }));
     setPagina(1);
   }
 
   function limpiarFiltros() {
+    setCargando(true);
     setFiltros(FILTROS_VACIOS);
     setPagina(1);
   }
 
-  function descargarPdf(noticia: Noticia) {
-    // Prototipo: la API generará el archivo (RF-SN-01.01.05, componente Generador de PDF).
-    setToast({ message: `Generando el PDF de «${noticia.titulo}»…`, icon: 'picture_as_pdf' });
+  async function descargarPdf(noticia: NoticiaListado) {
+    try {
+      const response = await apiFetch(`/api/noticias/${noticia.id}/pdf`);
+      if (!response.ok) {
+        setToast({ message: 'No se pudo generar el PDF de la noticia.', icon: 'error' });
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `noticia-${noticia.id}.pdf`;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setToast({ message: 'No se pudo generar el PDF de la noticia.', icon: 'error' });
+    }
   }
 
-  function confirmarDesactivacion() {
+  async function confirmarDesactivacion() {
     if (!destino) return;
-    desactivarNoticia(destino.id);
-    setToast({
-      message: 'Noticia desactivada y retirada del portal público',
-      icon: 'visibility_off',
-    });
-    setDestino(null);
+    setDesactivando(true);
+    try {
+      await desactivarNoticia(destino.id);
+      setToast({ message: 'Noticia desactivada y retirada del portal público', icon: 'visibility_off' });
+      setDestino(null);
+      setCargando(true);
+      setRecarga((n) => n + 1);
+    } catch (e) {
+      setToast({
+        message: e instanceof Error ? e.message : 'No se pudo desactivar la noticia.',
+        icon: 'error',
+      });
+    } finally {
+      setDesactivando(false);
+    }
   }
+
+  const inicio = total === 0 ? 0 : (pagina - 1) * POR_PAGINA;
 
   return (
     <AdminLayout>
@@ -109,7 +211,7 @@ export default function NoticiasPage() {
           <div className="stat-card" key={tarjeta.estado}>
             <div>
               <span className="stat-label text-label-sm">{tarjeta.etiqueta}</span>
-              <span className="stat-value text-headline-xl">{totales[tarjeta.estado]}</span>
+              <span className="stat-value text-headline-xl">{resumen[tarjeta.clave]}</span>
             </div>
             <span className={`stat-icon stat-icon--${tarjeta.estado}`} aria-hidden="true">
               <span className="material-symbols-outlined">{tarjeta.icono}</span>
@@ -167,13 +269,10 @@ export default function NoticiasPage() {
               className="filter-control"
               id="filtroCategoria"
               value={filtros.categoria}
-              onChange={(evento) => {
-                const valor = evento.target.value;
-                cambiarFiltro('categoria', esCategoriaNoticia(valor) ? valor : '');
-              }}
+              onChange={(evento) => cambiarFiltro('categoria', evento.target.value)}
             >
               <option value="">Todas</option>
-              {CATEGORIAS_NOTICIA.map((categoria) => (
+              {categorias.map((categoria) => (
                 <option key={categoria} value={categoria}>
                   {categoria}
                 </option>
@@ -265,18 +364,28 @@ export default function NoticiasPage() {
                 </tr>
               </thead>
               <tbody>
-                {visibles.length === 0 ? (
+                {cargando ? (
+                  <tr>
+                    <td colSpan={5} className="text-center text-body-sm text-on-surface-variant p-4">
+                      Cargando noticias...
+                    </td>
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td colSpan={5} className="text-center text-body-sm text-on-surface-variant p-4">
+                      {error}
+                    </td>
+                  </tr>
+                ) : noticias.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="text-center text-body-sm text-on-surface-variant p-4">
                       Ninguna noticia coincide con los filtros aplicados.
                     </td>
                   </tr>
                 ) : (
-                  visibles.map((noticia) => {
+                  noticias.map((noticia) => {
                     const inactiva = !noticia.activo;
-                    const fecha = noticia.fechaPublicacion
-                      ? formatearFecha(noticia.fechaPublicacion)
-                      : null;
+                    const fecha = noticia.fechaPublicacion ? formatearFecha(noticia.fechaPublicacion) : null;
                     return (
                       <tr key={noticia.id} className={inactiva ? 'noticia-row--inactive' : undefined}>
                         <td>
@@ -292,10 +401,7 @@ export default function NoticiasPage() {
                               <span className="noticia-title" title={noticia.titulo}>
                                 {noticia.titulo}
                               </span>
-                              <span className="noticia-excerpt text-body-sm">
-                                {crearExtracto(noticia.cuerpo)}
-                              </span>
-                              {/* En pantallas medianas, la categoría y la fecha se muestran en esta línea. */}
+                              <span className="noticia-excerpt text-body-sm">{noticia.extracto}</span>
                               <span className="noticia-meta text-body-sm">
                                 {noticia.categoria} · {fecha ?? 'Sin fecha'}
                               </span>
@@ -306,7 +412,7 @@ export default function NoticiasPage() {
                           <span className="category-pill text-label-sm">{noticia.categoria}</span>
                         </td>
                         <td>
-                          <NoticiaEstadoChip estado={estadoVisible(noticia)} />
+                          <NoticiaEstadoChip estado={estadoVisibleDe(noticia.activo, noticia.estado)} />
                         </td>
                         <td className="col-fecha fecha-cell text-body-md">
                           {fecha ?? <span className="text-on-surface-variant">Sin fecha</span>}
@@ -319,7 +425,7 @@ export default function NoticiasPage() {
                                 className="btn-icon-aeteme"
                                 disabled
                                 title="Una noticia desactivada no puede modificarse"
-                                aria-label={`Editar «${noticia.titulo}» (no disponible: noticia desactivada)`}
+                                aria-label={`Editar “${noticia.titulo}” (no disponible: noticia desactivada)`}
                               >
                                 <span className="material-symbols-outlined" aria-hidden="true">
                                   edit
@@ -329,8 +435,8 @@ export default function NoticiasPage() {
                               <Link
                                 className="btn-icon-aeteme"
                                 to={`/noticias/${noticia.id}/editar`}
-                                title={`Editar «${noticia.titulo}»`}
-                                aria-label={`Editar «${noticia.titulo}»`}
+                                title={`Editar “${noticia.titulo}”`}
+                                aria-label={`Editar “${noticia.titulo}”`}
                               >
                                 <span className="material-symbols-outlined" aria-hidden="true">
                                   edit
@@ -342,8 +448,8 @@ export default function NoticiasPage() {
                               className="btn-icon-aeteme"
                               disabled={inactiva}
                               title="Descargar en PDF"
-                              aria-label={`Descargar «${noticia.titulo}» en PDF`}
-                              onClick={() => descargarPdf(noticia)}
+                              aria-label={`Descargar “${noticia.titulo}” en PDF`}
+                              onClick={() => void descargarPdf(noticia)}
                             >
                               <span className="material-symbols-outlined" aria-hidden="true">
                                 picture_as_pdf
@@ -356,8 +462,8 @@ export default function NoticiasPage() {
                               title={inactiva ? 'Noticia ya desactivada' : 'Desactivar noticia'}
                               aria-label={
                                 inactiva
-                                  ? `«${noticia.titulo}» ya está desactivada`
-                                  : `Desactivar «${noticia.titulo}»`
+                                  ? `“${noticia.titulo}” ya está desactivada`
+                                  : `Desactivar “${noticia.titulo}”`
                               }
                               onClick={() => setDestino(noticia)}
                             >
@@ -375,18 +481,18 @@ export default function NoticiasPage() {
             </table>
           </div>
 
-          {filtradas.length > 0 ? (
+          {!cargando && !error && total > 0 ? (
             <div className="panel-footer text-body-sm">
               <span>
-                Mostrando {inicio + 1} a {inicio + visibles.length} de {filtradas.length} noticias
+                Mostrando {inicio + 1} a {inicio + noticias.length} de {total} noticias
               </span>
               <nav className="pager" aria-label="Paginación del listado de noticias">
                 <button
                   type="button"
                   className="pager-btn"
                   aria-label="Página anterior"
-                  disabled={paginaActual === 1}
-                  onClick={() => setPagina(paginaActual - 1)}
+                  disabled={pagina === 1}
+                  onClick={() => { setCargando(true); setPagina(pagina - 1); }}
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     chevron_left
@@ -398,8 +504,8 @@ export default function NoticiasPage() {
                     type="button"
                     className="pager-btn"
                     aria-label={`Página ${numero}`}
-                    aria-current={numero === paginaActual ? 'page' : undefined}
-                    onClick={() => setPagina(numero)}
+                    aria-current={numero === pagina ? 'page' : undefined}
+                    onClick={() => { setCargando(true); setPagina(numero); }}
                   >
                     {numero}
                   </button>
@@ -408,8 +514,8 @@ export default function NoticiasPage() {
                   type="button"
                   className="pager-btn"
                   aria-label="Página siguiente"
-                  disabled={paginaActual === totalPaginas}
-                  onClick={() => setPagina(paginaActual + 1)}
+                  disabled={pagina === totalPaginas}
+                  onClick={() => { setCargando(true); setPagina(pagina + 1); }}
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     chevron_right
@@ -423,13 +529,15 @@ export default function NoticiasPage() {
 
       <ConfirmDialog
         open={destino !== null}
-        title={`Desactivar «${destino?.titulo ?? ''}»`}
+        title={`Desactivar “${destino?.titulo ?? ''}”`}
         description="La noticia se retirará del portal público. El registro se conserva (eliminación lógica)."
-        confirmLabel="Desactivar"
+        confirmLabel={desactivando ? 'Desactivando...' : 'Desactivar'}
         note="La desactivación es lógica: la noticia y su historial quedan registrados en el sistema, pero deja de mostrarse al público."
         confirmIcon="visibility_off"
-        onConfirm={confirmarDesactivacion}
-        onClose={() => setDestino(null)}
+        onConfirm={() => void confirmarDesactivacion()}
+        onClose={() => {
+          if (!desactivando) setDestino(null);
+        }}
       />
 
       <Toast message={toast?.message ?? null} icon={toast?.icon} onDismiss={cerrarToast} />
