@@ -106,6 +106,98 @@ public sealed class AuthController(
         return Ok(usuario);
     }
 
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpGet("perfil")]
+    public async Task<ActionResult<PerfilResponse>> ObtenerPerfil(CancellationToken cancellationToken)
+    {
+        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var usuario = await authService.ObtenerPerfilAsync(idUsuario, cancellationToken);
+        if (usuario is null)
+        {
+            DeleteAuthCookies();
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        return Ok(usuario);
+    }
+
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpPut("perfil")]
+    public async Task<IActionResult> ActualizarPerfil(
+        [FromBody] ActualizarPerfilRequest request,
+        CancellationToken cancellationToken)
+    {
+        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var resultado = await authService.ActualizarPerfilAsync(idUsuario, request, cancellationToken);
+        if (!resultado.Ok)
+        {
+            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
+        }
+
+        return NoContent();
+    }
+
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpPut("perfil/contrasena")]
+    public async Task<IActionResult> CambiarContrasena(
+        [FromBody] CambiarContrasenaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var resultado = await authService.CambiarContrasenaAsync(
+            idUsuario, request, Request.Cookies[RefreshCookieName], cancellationToken);
+        if (!resultado.Ok)
+        {
+            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
+        }
+
+        return NoContent();
+    }
+
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpDelete("perfil")]
+    public async Task<IActionResult> DarDeBaja(
+        [FromBody] DarDeBajaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var resultado = await authService.DarDeBajaPropiaAsync(idUsuario, request, cancellationToken);
+        if (!resultado.Ok)
+        {
+            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
+        }
+
+        return NoContent();
+    }
+
     [AllowAnonymous]
     [EnableRateLimiting("auth-verificacion")]
     [HttpPost("verificar")]

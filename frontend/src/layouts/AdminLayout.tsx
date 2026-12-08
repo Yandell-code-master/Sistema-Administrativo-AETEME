@@ -127,12 +127,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             </span>
 
             <span className="sidebar-group-label text-label-sm">Cuenta</span>
-            <span className="sidebar-link" aria-disabled="true" title="Disponible próximamente">
-              <span className="material-symbols-outlined" aria-hidden="true">
-                badge
+            <NavLink to="/perfil" className={linkClass} onClick={() => setIsOpen(false)}>
+              <span className="d-flex align-items-center gap-2">
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  badge
+                </span>
+                Mi Perfil
               </span>
-              Mi Perfil
-            </span>
+            </NavLink>
           </nav>
         </div>
       </aside>

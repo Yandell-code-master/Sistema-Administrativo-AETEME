@@ -194,7 +194,7 @@ public sealed class RegistroService(
         return OperacionResultado.Exito("Correo verificado correctamente. Ya puede iniciar sesión.");
     }
 
-    private async Task<bool> EmitirYEnviarVerificacionAsync(Usuario usuario, CancellationToken cancellationToken)
+    public async Task<bool> EmitirYEnviarVerificacionAsync(Usuario usuario, CancellationToken cancellationToken = default)
     {
         var (tokenPlano, tokenHash, expiracion) = GenerarTokenVerificacion();
         db.TokensVerificacionCorreo.Add(new TokenVerificacionCorreo

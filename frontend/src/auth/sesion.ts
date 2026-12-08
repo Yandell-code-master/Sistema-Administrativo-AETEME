@@ -14,6 +14,7 @@ export interface SesionContextValue {
   estado: EstadoSesion;
   usuario: UsuarioSesion | null;
   iniciarSesion: (usuario: UsuarioSesion) => void;
+  actualizarUsuario: (usuario: UsuarioSesion) => void;
   cerrarSesion: () => Promise<void>;
   reintentar: () => void;
 }

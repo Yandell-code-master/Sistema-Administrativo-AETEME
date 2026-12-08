@@ -9,6 +9,7 @@ import NoticiasPage from './pages/NoticiasPage';
 import NoticiaFormPage from './pages/NoticiaFormPage';
 import VerificarCorreoPage from './pages/VerificarCorreoPage';
 import DashboardPage from './pages/DashboardPage';
+import PerfilPage from './pages/PerfilPage';
 
 export default function App() {
   return (
@@ -57,6 +58,14 @@ export default function App() {
             element={
               <RequireAuth roles={['SuperAdministrador']}>
                 <GestionUsuariosPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/perfil"
+            element={
+              <RequireAuth>
+                <PerfilPage />
               </RequireAuth>
             }
           />
