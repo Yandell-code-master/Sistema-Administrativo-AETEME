@@ -1,30 +1,34 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from '../layouts/AdminLayout';
 import FormField from '../components/FormField';
 import NoticiaVistaPrevia from '../components/NoticiaVistaPrevia';
 import {
-  CATEGORIAS_NOTICIA,
   CUERPO_MIN,
   ESTADOS_NOTICIA,
   ETIQUETA_ESTADO,
   IMAGEN_TIPOS,
   TITULO_MAX,
   TITULO_MIN,
-  construirEntrada,
+  construirRequest,
   crearExtracto,
   datosIniciales,
-  esCategoriaNoticia,
   esEstadoNoticia,
   etiquetaFechaVista,
+  mapearDetalle,
   validarImagen,
   validarNoticia,
 } from '../lib/noticias';
-import type { DatosNoticia, ErroresNoticia, EstadoNoticia, Noticia } from '../lib/noticias';
-import { actualizarNoticia, crearNoticia, useNoticias } from '../lib/noticiasStore';
+import type { DatosNoticia, ErroresNoticia, EstadoNoticia, NoticiaDetalle } from '../lib/noticias';
+import {
+  actualizarNoticia,
+  crearNoticia,
+  listarCategorias,
+  obtenerNoticia,
+  subirImagenNoticia,
+} from '../lib/noticiasAdmin';
 
-// Orden en que aparecen los campos, para enfocar el primero que tenga error.
 const ORDEN_CAMPOS: { campo: keyof DatosNoticia; id: string }[] = [
   { campo: 'titulo', id: 'noticiaTitulo' },
   { campo: 'cuerpo', id: 'noticiaCuerpo' },
@@ -46,28 +50,11 @@ interface AccionFormulario {
   aviso: string;
 }
 
-// Botón principal y aviso de éxito según el estado elegido al crear una noticia.
 const ACCION_POR_ESTADO: Record<EstadoNoticia, AccionFormulario> = {
-  borrador: {
-    etiqueta: 'Guardar borrador',
-    icono: 'save',
-    aviso: 'Borrador guardado correctamente',
-  },
-  programada: {
-    etiqueta: 'Programar noticia',
-    icono: 'schedule',
-    aviso: 'Noticia programada correctamente',
-  },
-  publicada: {
-    etiqueta: 'Publicar noticia',
-    icono: 'publish',
-    aviso: 'Noticia publicada correctamente',
-  },
-  archivada: {
-    etiqueta: 'Archivar noticia',
-    icono: 'inventory_2',
-    aviso: 'Noticia archivada correctamente',
-  },
+  borrador: { etiqueta: 'Guardar borrador', icono: 'save', aviso: 'Borrador guardado correctamente' },
+  programada: { etiqueta: 'Programar noticia', icono: 'schedule', aviso: 'Noticia programada correctamente' },
+  publicada: { etiqueta: 'Publicar noticia', icono: 'publish', aviso: 'Noticia publicada correctamente' },
+  archivada: { etiqueta: 'Archivar noticia', icono: 'inventory_2', aviso: 'Noticia archivada correctamente' },
 };
 
 const ACCION_EDICION: AccionFormulario = {
@@ -107,33 +94,34 @@ function PanelAviso({ icono, titulo, descripcion }: PanelAvisoProps) {
 }
 
 interface NoticiaFormProps {
-  // Sin noticia se crea una nueva; con noticia se edita.
-  inicial?: Noticia;
+  inicial?: NoticiaDetalle;
+  categorias: string[];
 }
 
-function NoticiaForm({ inicial }: NoticiaFormProps) {
+function NoticiaForm({ inicial, categorias }: NoticiaFormProps) {
   const navigate = useNavigate();
   const inputImagen = useRef<HTMLInputElement>(null);
   const esEdicion = inicial !== undefined;
 
   const [datos, setDatos] = useState<DatosNoticia>(() => datosIniciales(inicial));
   const [errores, setErrores] = useState<ErroresNoticia>({});
+  const [guardando, setGuardando] = useState(false);
+  const [subiendoImagen, setSubiendoImagen] = useState(false);
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
 
   const accion = esEdicion ? ACCION_EDICION : ACCION_POR_ESTADO[datos.estado];
 
   function actualizar<K extends keyof DatosNoticia>(campo: K, valor: DatosNoticia[K]) {
     setDatos((previos) => ({ ...previos, [campo]: valor }));
-    // Al corregir un campo se retira su mensaje de error.
     setErrores((previos) => (previos[campo] ? { ...previos, [campo]: undefined } : previos));
   }
 
   function cambiarEstado(estado: EstadoNoticia) {
     actualizar('estado', estado);
-    // La fecha solo aplica a «Programada»: al cambiar de estado se descarta su error.
     setErrores((previos) => ({ ...previos, fechaProgramada: undefined }));
   }
 
-  function seleccionarImagen(evento: ChangeEvent<HTMLInputElement>) {
+  async function seleccionarImagen(evento: ChangeEvent<HTMLInputElement>) {
     const archivo = evento.target.files?.[0];
     if (!archivo) return;
 
@@ -144,25 +132,45 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
       return;
     }
 
-    // Se lee como URL de datos para poder mostrarla también en el listado dentro del prototipo.
+    // Vista previa local inmediata.
     const lector = new FileReader();
     lector.onload = () => {
-      if (typeof lector.result === 'string') actualizar('imagenUrl', lector.result);
+      if (typeof lector.result === 'string') {
+        setDatos((previos) => ({ ...previos, imagenUrl: lector.result as string }));
+      }
     };
     lector.readAsDataURL(archivo);
+
+    // Subir al servidor para obtener la ruta real.
+    setSubiendoImagen(true);
+    setErrores((previos) => ({ ...previos, imagenUrl: undefined }));
+    try {
+      const ruta = await subirImagenNoticia(archivo);
+      setDatos((previos) => ({ ...previos, rutaImagen: ruta }));
+    } catch (e) {
+      setErrores((previos) => ({
+        ...previos,
+        imagenUrl: e instanceof Error ? e.message : 'No se pudo subir la imagen.',
+      }));
+      setDatos((previos) => ({ ...previos, rutaImagen: null }));
+    } finally {
+      setSubiendoImagen(false);
+    }
   }
 
   function quitarImagen() {
-    actualizar('imagenUrl', null);
+    setDatos((previos) => ({ ...previos, imagenUrl: null, rutaImagen: null }));
+    setErrores((previos) => ({ ...previos, imagenUrl: undefined }));
     if (inputImagen.current) inputImagen.current.value = '';
   }
 
-  function enviar(evento: FormEvent<HTMLFormElement>) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
+    setErrorGeneral(null);
 
     const nuevos = validarNoticia(datos);
-    // Un archivo rechazado al seleccionarlo sigue bloqueando el envío hasta corregirlo o quitarlo.
     if (errores.imagenUrl) nuevos.imagenUrl = errores.imagenUrl;
+    if (subiendoImagen) nuevos.imagenUrl = 'Espera a que termine la subida de la imagen.';
     setErrores(nuevos);
 
     const primerInvalido = ORDEN_CAMPOS.find(({ campo }) => nuevos[campo]);
@@ -171,22 +179,38 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
       return;
     }
 
-    const entrada = construirEntrada(datos, inicial);
-    if (!entrada) return;
+    const request = construirRequest(datos, inicial);
+    if (!request) return;
 
-    if (inicial) actualizarNoticia(inicial.id, entrada);
-    else crearNoticia(entrada);
-
-    navigate('/noticias', { state: { aviso: { message: accion.aviso, icon: accion.icono } } });
+    setGuardando(true);
+    try {
+      if (inicial) {
+        await actualizarNoticia(inicial.id, request);
+      } else {
+        await crearNoticia(request);
+      }
+      navigate('/noticias', { state: { aviso: { message: accion.aviso, icon: accion.icono } } });
+    } catch (e) {
+      setErrorGeneral(e instanceof Error ? e.message : 'No se pudo guardar la noticia.');
+    } finally {
+      setGuardando(false);
+    }
   }
 
-  const estadosDisponibles = ESTADOS_NOTICIA.filter(
-    (estado) => esEdicion || estado !== 'archivada',
-  );
+  const estadosDisponibles = ESTADOS_NOTICIA.filter((estado) => esEdicion || estado !== 'archivada');
   const hayImagen = datos.imagenUrl !== null || Boolean(errores.imagenUrl);
+  const categoriasDisponibles = categorias.includes(datos.categoria) || !datos.categoria
+    ? categorias
+    : [datos.categoria, ...categorias];
 
   return (
-    <form className="noticia-editor" onSubmit={enviar} noValidate autoComplete="off">
+    <form className="noticia-editor" onSubmit={(e) => void enviar(e)} noValidate autoComplete="off">
+      {errorGeneral ? (
+        <div className="alert alert-danger" role="alert">
+          {errorGeneral}
+        </div>
+      ) : null}
+
       <section className="panel-card" aria-labelledby="tituloContenido">
         <div className="editor-section">
           <h2 className="editor-section-title text-headline-sm" id="tituloContenido">
@@ -204,10 +228,7 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
             error={errores.titulo}
           >
             <div className="input-field">
-              <span
-                className="material-symbols-outlined input-icon input-icon-start"
-                aria-hidden="true"
-              >
+              <span className="material-symbols-outlined input-icon input-icon-start" aria-hidden="true">
                 title
               </span>
               <input
@@ -232,9 +253,7 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
             error={errores.cuerpo}
           >
             <textarea
-              className={`form-control-aeteme form-control-aeteme--area${
-                errores.cuerpo ? ' is-invalid' : ''
-              }`}
+              className={`form-control-aeteme form-control-aeteme--area${errores.cuerpo ? ' is-invalid' : ''}`}
               id="noticiaCuerpo"
               value={datos.cuerpo}
               onChange={(evento) => actualizar('cuerpo', evento.target.value)}
@@ -265,25 +284,19 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
               error={errores.categoria}
             >
               <div className="input-field">
-                <span
-                  className="material-symbols-outlined input-icon input-icon-start"
-                  aria-hidden="true"
-                >
+                <span className="material-symbols-outlined input-icon input-icon-start" aria-hidden="true">
                   sell
                 </span>
                 <select
                   className={`form-control-aeteme${errores.categoria ? ' is-invalid' : ''}`}
                   id="noticiaCategoria"
                   value={datos.categoria}
-                  onChange={(evento) => {
-                    const valor = evento.target.value;
-                    actualizar('categoria', esCategoriaNoticia(valor) ? valor : '');
-                  }}
+                  onChange={(evento) => actualizar('categoria', evento.target.value)}
                   aria-describedby={describir('noticiaCategoria', Boolean(errores.categoria))}
                   aria-invalid={Boolean(errores.categoria)}
                 >
                   <option value="">Seleccione una categoría</option>
-                  {CATEGORIAS_NOTICIA.map((categoria) => (
+                  {categoriasDisponibles.map((categoria) => (
                     <option key={categoria} value={categoria}>
                       {categoria}
                     </option>
@@ -292,17 +305,9 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
               </div>
             </FormField>
 
-            <FormField
-              id="noticiaEstado"
-              label="Estado"
-              required
-              helper={AYUDA_ESTADO[datos.estado]}
-            >
+            <FormField id="noticiaEstado" label="Estado" required helper={AYUDA_ESTADO[datos.estado]}>
               <div className="input-field">
-                <span
-                  className="material-symbols-outlined input-icon input-icon-start"
-                  aria-hidden="true"
-                >
+                <span className="material-symbols-outlined input-icon input-icon-start" aria-hidden="true">
                   flag
                 </span>
                 <select
@@ -333,10 +338,7 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
                 error={errores.fechaProgramada}
               >
                 <div className="input-field">
-                  <span
-                    className="material-symbols-outlined input-icon input-icon-start"
-                    aria-hidden="true"
-                  >
+                  <span className="material-symbols-outlined input-icon input-icon-start" aria-hidden="true">
                     event
                   </span>
                   <input
@@ -377,29 +379,23 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
               <FormField
                 id="noticiaImagen"
                 label="Archivo de imagen"
-                helper="PNG o JPG, máximo 2 MB. Es opcional."
+                helper={subiendoImagen ? 'Subiendo imagen...' : 'PNG o JPG, máximo 2 MB. Es opcional.'}
                 error={errores.imagenUrl}
               >
                 <input
                   ref={inputImagen}
-                  className={`form-control-aeteme form-control-aeteme--file${
-                    errores.imagenUrl ? ' is-invalid' : ''
-                  }`}
+                  className={`form-control-aeteme form-control-aeteme--file${errores.imagenUrl ? ' is-invalid' : ''}`}
                   id="noticiaImagen"
                   type="file"
                   accept={IMAGEN_TIPOS.join(',')}
-                  onChange={seleccionarImagen}
+                  onChange={(e) => void seleccionarImagen(e)}
                   aria-describedby={describir('noticiaImagen', Boolean(errores.imagenUrl))}
                   aria-invalid={Boolean(errores.imagenUrl)}
                 />
               </FormField>
 
               {hayImagen ? (
-                <button
-                  type="button"
-                  className="btn-aeteme-secondary text-label-md"
-                  onClick={quitarImagen}
-                >
+                <button type="button" className="btn-aeteme-secondary text-label-md" onClick={quitarImagen}>
                   <span className="material-symbols-outlined" aria-hidden="true">
                     hide_image
                   </span>
@@ -440,29 +436,66 @@ function NoticiaForm({ inicial }: NoticiaFormProps) {
           </span>
           <span>Cancelar y volver</span>
         </Link>
-        <button className="btn-aeteme-primary text-label-lg" type="submit">
+        <button className="btn-aeteme-primary text-label-lg" type="submit" disabled={guardando || subiendoImagen}>
           <span className="material-symbols-outlined" aria-hidden="true">
             {accion.icono}
           </span>
-          <span>{accion.etiqueta}</span>
+          <span>{guardando ? 'Guardando...' : accion.etiqueta}</span>
         </button>
       </div>
     </form>
   );
 }
 
-/* Crear / editar noticia — RF-SN-01.01.01 (crear y publicar) y RF-SN-01.01.03 (modificar).
-   La ruta /noticias/nueva crea; /noticias/:id/editar modifica. */
 export default function NoticiaFormPage() {
   const { id } = useParams<{ id: string }>();
-  const noticias = useNoticias();
-
   const esEdicion = id !== undefined;
-  const existente = esEdicion ? noticias.find((noticia) => noticia.id === Number(id)) : undefined;
+  const noticiaId = esEdicion ? Number(id) : null;
+
+  const [inicial, setInicial] = useState<NoticiaDetalle | null>(null);
+  const [categorias, setCategorias] = useState<string[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+    async function cargar() {
+      try {
+        const [cats, detalle] = await Promise.all([
+          listarCategorias(),
+          noticiaId !== null && Number.isFinite(noticiaId) ? obtenerNoticia(noticiaId) : Promise.resolve(null),
+        ]);
+        if (!activo) return;
+        setCategorias(cats);
+        setInicial(detalle ? mapearDetalle(detalle) : null);
+        setError(null);
+      } catch (e) {
+        if (!activo) return;
+        setError(e instanceof Error ? e.message : 'No se pudo cargar la noticia.');
+      } finally {
+        if (activo) setCargando(false);
+      }
+    }
+    void cargar();
+    return () => {
+      activo = false;
+    };
+  }, [noticiaId]);
+
   const titulo = esEdicion ? 'Editar noticia' : 'Nueva noticia';
 
   let contenido: ReactNode;
-  if (esEdicion && !existente) {
+  if (cargando) {
+    contenido = (
+      <section className="panel-card" role="status" aria-live="polite">
+        <div className="empty-state">
+          <p className="text-body-md text-on-surface-variant mb-0">Cargando...</p>
+        </div>
+      </section>
+    );
+  } else if (error) {
+    contenido = <PanelAviso icono="error" titulo="No se pudo cargar" descripcion={error} />;
+  } else if (esEdicion && !inicial) {
     contenido = (
       <PanelAviso
         icono="search_off"
@@ -470,7 +503,7 @@ export default function NoticiaFormPage() {
         descripcion="La noticia que intenta modificar no existe o el enlace no es correcto."
       />
     );
-  } else if (existente && !existente.activo) {
+  } else if (inicial && !inicial.activo) {
     contenido = (
       <PanelAviso
         icono="visibility_off"
@@ -479,8 +512,7 @@ export default function NoticiaFormPage() {
       />
     );
   } else {
-    // La key reinicia el formulario al pasar de «nueva» a «editar» (o entre dos noticias).
-    contenido = <NoticiaForm key={existente?.id ?? 'nueva'} inicial={existente} />;
+    contenido = <NoticiaForm key={inicial?.id ?? 'nueva'} inicial={inicial ?? undefined} categorias={categorias} />;
   }
 
   return (
@@ -495,7 +527,6 @@ export default function NoticiaFormPage() {
           </p>
         </div>
       </div>
-
       {contenido}
     </AdminLayout>
   );
