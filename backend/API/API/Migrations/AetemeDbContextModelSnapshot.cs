@@ -22,6 +22,67 @@ namespace API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("API.Models.CategoriaNoticia", b =>
+                {
+                    b.Property<int>("IdCategoriaNoticia")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdCategoriaNoticia"));
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.HasKey("IdCategoriaNoticia");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("CategoriaNoticia", (string)null);
+                });
+
+            modelBuilder.Entity("API.Models.EstadoNoticia", b =>
+                {
+                    b.Property<int>("IdEstadoNoticia")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("IdEstadoNoticia");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("EstadoNoticia", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            IdEstadoNoticia = 1,
+                            Nombre = "Borrador"
+                        },
+                        new
+                        {
+                            IdEstadoNoticia = 2,
+                            Nombre = "Programada"
+                        },
+                        new
+                        {
+                            IdEstadoNoticia = 3,
+                            Nombre = "Publicada"
+                        },
+                        new
+                        {
+                            IdEstadoNoticia = 4,
+                            Nombre = "Archivada"
+                        });
+                });
+
             modelBuilder.Entity("API.Models.Evento", b =>
                 {
                     b.Property<int>("IdEvento")
@@ -107,22 +168,26 @@ namespace API.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
-                    b.Property<string>("Categoria")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("varchar(80)");
-
                     b.Property<string>("Cuerpo")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("varchar(20)");
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamptz")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("timestamptz");
 
                     b.Property<DateTime?>("FechaPublicacion")
                         .HasColumnType("timestamptz");
+
+                    b.Property<int>("IdCategoriaNoticia")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdEstadoNoticia")
+                        .HasColumnType("integer");
 
                     b.Property<string>("RutaImagenDestacada")
                         .HasMaxLength(300)
@@ -135,9 +200,15 @@ namespace API.Migrations
 
                     b.HasKey("IdNoticia");
 
+                    b.HasIndex("IdCategoriaNoticia");
+
+                    b.HasIndex("IdEstadoNoticia", "FechaPublicacion");
+
                     b.ToTable("Noticia", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Noticia_Estado", "\"Estado\" IN ('Borrador', 'Programada', 'Publicada', 'Archivada')");
+                            t.HasCheckConstraint("CK_Noticia_FechaBorrador", "\"IdEstadoNoticia\" <> 1 OR \"FechaPublicacion\" IS NULL");
+
+                            t.HasCheckConstraint("CK_Noticia_FechaPublicable", "\"IdEstadoNoticia\" NOT IN (2, 3) OR \"FechaPublicacion\" IS NOT NULL");
                         });
                 });
 
@@ -372,6 +443,25 @@ namespace API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("API.Models.Noticia", b =>
+                {
+                    b.HasOne("API.Models.CategoriaNoticia", "CategoriaNoticia")
+                        .WithMany("Noticias")
+                        .HasForeignKey("IdCategoriaNoticia")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("API.Models.EstadoNoticia", "EstadoNoticia")
+                        .WithMany("Noticias")
+                        .HasForeignKey("IdEstadoNoticia")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CategoriaNoticia");
+
+                    b.Navigation("EstadoNoticia");
+                });
+
             modelBuilder.Entity("API.Models.RefreshToken", b =>
                 {
                     b.HasOne("API.Models.Usuario", "Usuario")
@@ -403,6 +493,16 @@ namespace API.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("API.Models.CategoriaNoticia", b =>
+                {
+                    b.Navigation("Noticias");
+                });
+
+            modelBuilder.Entity("API.Models.EstadoNoticia", b =>
+                {
+                    b.Navigation("Noticias");
                 });
 
             modelBuilder.Entity("API.Models.Usuario", b =>

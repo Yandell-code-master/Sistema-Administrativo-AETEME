@@ -4,6 +4,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+
 namespace API.Migrations
 {
     /// <inheritdoc />
@@ -12,6 +14,31 @@ namespace API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.CreateTable(
+                name: "CategoriaNoticia",
+                columns: table => new
+                {
+                    IdCategoriaNoticia = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Nombre = table.Column<string>(type: "varchar(80)", maxLength: 80, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_CategoriaNoticia", x => x.IdCategoriaNoticia);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "EstadoNoticia",
+                columns: table => new
+                {
+                    IdEstadoNoticia = table.Column<int>(type: "integer", nullable: false),
+                    Nombre = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EstadoNoticia", x => x.IdEstadoNoticia);
+                });
+
             migrationBuilder.CreateTable(
                 name: "Evento",
                 columns: table => new
@@ -45,26 +72,6 @@ namespace API.Migrations
                 {
                     table.PrimaryKey("PK_InformacionInstitucional", x => x.IdInformacionInstitucional);
                     table.CheckConstraint("CK_InformacionInstitucional_Id", "\"IdInformacionInstitucional\" = 1");
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Noticia",
-                columns: table => new
-                {
-                    IdNoticia = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Titulo = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false),
-                    Cuerpo = table.Column<string>(type: "text", nullable: false),
-                    FechaPublicacion = table.Column<DateTime>(type: "timestamptz", nullable: true),
-                    RutaImagenDestacada = table.Column<string>(type: "varchar(300)", maxLength: 300, nullable: true),
-                    Activo = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
-                    Categoria = table.Column<string>(type: "varchar(80)", maxLength: 80, nullable: false),
-                    Estado = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Noticia", x => x.IdNoticia);
-                    table.CheckConstraint("CK_Noticia_Estado", "\"Estado\" IN ('Borrador', 'Programada', 'Publicada', 'Archivada')");
                 });
 
             migrationBuilder.CreateTable(
@@ -112,6 +119,41 @@ namespace API.Migrations
                 {
                     table.PrimaryKey("PK_Usuario", x => x.IdUsuario);
                     table.CheckConstraint("CK_Usuario_Rol", "\"Rol\" IN ('Administrador', 'SuperAdministrador')");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Noticia",
+                columns: table => new
+                {
+                    IdNoticia = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    IdCategoriaNoticia = table.Column<int>(type: "integer", nullable: false),
+                    IdEstadoNoticia = table.Column<int>(type: "integer", nullable: false),
+                    Titulo = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false),
+                    Cuerpo = table.Column<string>(type: "text", nullable: false),
+                    FechaPublicacion = table.Column<DateTime>(type: "timestamptz", nullable: true),
+                    RutaImagenDestacada = table.Column<string>(type: "varchar(300)", maxLength: 300, nullable: true),
+                    Activo = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    FechaCreacion = table.Column<DateTime>(type: "timestamptz", nullable: false, defaultValueSql: "now()"),
+                    FechaModificacion = table.Column<DateTime>(type: "timestamptz", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Noticia", x => x.IdNoticia);
+                    table.CheckConstraint("CK_Noticia_FechaBorrador", "\"IdEstadoNoticia\" <> 1 OR \"FechaPublicacion\" IS NULL");
+                    table.CheckConstraint("CK_Noticia_FechaPublicable", "\"IdEstadoNoticia\" NOT IN (2, 3) OR \"FechaPublicacion\" IS NOT NULL");
+                    table.ForeignKey(
+                        name: "FK_Noticia_CategoriaNoticia_IdCategoriaNoticia",
+                        column: x => x.IdCategoriaNoticia,
+                        principalTable: "CategoriaNoticia",
+                        principalColumn: "IdCategoriaNoticia",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Noticia_EstadoNoticia_IdEstadoNoticia",
+                        column: x => x.IdEstadoNoticia,
+                        principalTable: "EstadoNoticia",
+                        principalColumn: "IdEstadoNoticia",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -180,6 +222,39 @@ namespace API.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
+            migrationBuilder.InsertData(
+                table: "EstadoNoticia",
+                columns: new[] { "IdEstadoNoticia", "Nombre" },
+                values: new object[,]
+                {
+                    { 1, "Borrador" },
+                    { 2, "Programada" },
+                    { 3, "Publicada" },
+                    { 4, "Archivada" }
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_CategoriaNoticia_Nombre",
+                table: "CategoriaNoticia",
+                column: "Nombre",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EstadoNoticia_Nombre",
+                table: "EstadoNoticia",
+                column: "Nombre",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Noticia_IdCategoriaNoticia",
+                table: "Noticia",
+                column: "IdCategoriaNoticia");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Noticia_IdEstadoNoticia_FechaPublicacion",
+                table: "Noticia",
+                columns: new[] { "IdEstadoNoticia", "FechaPublicacion" });
+
             migrationBuilder.CreateIndex(
                 name: "IX_RefreshToken_IdUsuario",
                 table: "RefreshToken",
@@ -247,6 +322,12 @@ namespace API.Migrations
 
             migrationBuilder.DropTable(
                 name: "TokenVerificacionCorreo");
+
+            migrationBuilder.DropTable(
+                name: "CategoriaNoticia");
+
+            migrationBuilder.DropTable(
+                name: "EstadoNoticia");
 
             migrationBuilder.DropTable(
                 name: "Usuario");
