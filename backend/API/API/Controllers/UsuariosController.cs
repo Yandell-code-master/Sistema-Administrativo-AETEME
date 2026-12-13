@@ -18,7 +18,8 @@ namespace API.Controllers;
 [Route("api/[controller]")]
 public sealed class UsuariosController(
     RegistroService registroService,
-    UsuariosService usuariosService) : ControllerBase
+    UsuariosService usuariosService,
+    CookieManager cookieManager) : ControllerBase
 {
 
     /// <summary>
@@ -39,7 +40,6 @@ public sealed class UsuariosController(
         var usuarios = await usuariosService.ListarAsync(idUsuarioActor, cancellationToken);
         return Ok(usuarios);
     }
-
 
     /// <summary>
     /// Nos permite eliminar un usuario de forma logica
@@ -119,7 +119,7 @@ public sealed class UsuariosController(
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        var resultado = await authService.ActualizarPerfilAsync(idUsuario, request, cancellationToken);
+        var resultado = await usuariosService.ActualizarPerfilAsync(idUsuario, request, cancellationToken);
         if (!resultado.Ok)
         {
             return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
@@ -157,7 +157,7 @@ public sealed class UsuariosController(
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        PerfilDTO? usuario = await authService.ObtenerPerfilAsync(idUsuario, cancellationToken);
+        PerfilDTO? usuario = await usuariosService.ObtenerPerfilAsync(idUsuario, cancellationToken);
         if (usuario is null)
         {
             cookieManager.DeleteAuthCookies(Response);
@@ -189,7 +189,7 @@ public sealed class UsuariosController(
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        var resultado = await authService.CambiarContrasenaAsync(
+        var resultado = await usuariosService.CambiarContrasenaAsync(
             idUsuario, request, refreshToken, cancellationToken);
         if (!resultado.Ok)
         {
@@ -219,7 +219,7 @@ public sealed class UsuariosController(
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        var resultado = await authService.DarDeBajaPropiaAsync(idUsuario, request, cancellationToken);
+        var resultado = await usuariosService.DarDeBajaPropiaAsync(idUsuario, request, cancellationToken);
         if (!resultado.Ok)
         {
             return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
