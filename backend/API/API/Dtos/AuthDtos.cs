@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 namespace API.Dtos;
 
 /// <summary>
-/// Clase que encapsula los datos de una solicitud de login.
+/// Clase DTO que contiene los datos de una solicitud de login.
 /// </summary>
 public sealed class LoginRequest
 {

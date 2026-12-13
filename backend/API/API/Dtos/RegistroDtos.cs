@@ -25,10 +25,13 @@ public sealed class ReenviarVerificacionRequest
     public string Correo { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Clase DTO que contiene el token de verificacion del correo
+/// </summary>
 public sealed class VerificarCorreoRequest
 {
     [Required(ErrorMessage = "El token es obligatorio.")]
-    public string Token { get; init; } = string.Empty;
+    public string TokenVerificacionCorreo { get; init; } = string.Empty;
 }
 
 public sealed class RegistroUsuarioResponse
