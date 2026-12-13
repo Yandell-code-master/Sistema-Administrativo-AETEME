@@ -321,58 +321,6 @@ public sealed class AuthService(
     }
 
     /// <summary>
-    /// Realiza la baja logica de una cuenta de administrador y sus refresh tokens
-    /// </summary>
-    /// <param name="request">La solicitud de dar de baja que viene con la contraseña actual del usuario</param>
-    /// <param name="idUsuario">El ID del usuairo al que se le desea cambiar la contraseña</param>
-    public async Task<OperacionResultado> DarDeBajaPropiaAsync( 
-        int idUsuario,
-        DarDeBajaRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        var usuario = await db.Usuarios
-            .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario && u.Activo, cancellationToken);
-
-        if (usuario is null)
-        {
-            return OperacionResultado.NoEncontrado("No existe una cuenta activa con ese identificador.");
-        }
-
-        if (!PasswordHasher.Verify(request.Contrasena, usuario.ContrasenaHash, usuario.ContrasenaSalt))
-        {
-            return OperacionResultado.Invalido("La contraseña es incorrecta.");
-        }
-
-        if (usuario.Rol == RolUsuario.SuperAdministrador)
-        {
-            return OperacionResultado.Conflicto(
-                "El SuperAdministrador no puede dar de baja su propia cuenta.");
-        }
-
-        usuario.Activo = false;
-
-        // Quita los refresh tokens que tengas
-        var tokensActivos = await db.RefreshTokens
-            .Where(t => t.IdUsuario == idUsuario && !t.Revocado)
-            .ToListAsync(cancellationToken);
-        foreach (var token in tokensActivos)
-        {
-            token.Revocado = true;
-        }
-
-        db.RegistrosAuditoria.Add(new RegistroAuditoria
-        {
-            IdUsuario = idUsuario,
-            Modulo = "Usuarios",
-            Accion = $"Baja lógica de la propia cuenta: {usuario.Correo}",
-            Fecha = DateTime.UtcNow
-        });
-        await db.SaveChangesAsync(cancellationToken);
-
-        return OperacionResultado.Eliminado("Cuenta dada de baja correctamente.");
-    }
-
-    /// <summary>
     /// Obtenemos un usuario
     /// </summary>
     /// <param name="idUsuario">ID del usuario que deseamos obtener</param>
