@@ -5,6 +5,7 @@ using API.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Win32;
 using System.Text.RegularExpressions;
+using API.Util;
 
 namespace API.Services;
 
@@ -196,12 +197,18 @@ public sealed class AuthService(
 
     /// <summary>
     // Actualizacion de los datos que se muestran en la pagina Mi Perfil
+    /// <param name="idUsuario">ID del usuario que se actualizara la informacion de Mi Perfil</param>
+    /// <param name="request">La informacion nueva a la que se desea actualizar</param>
     /// </summary>
     public async Task<OperacionResultado> ActualizarPerfilAsync(
         int idUsuario,
         ActualizarPerfilRequest request,
         CancellationToken cancellationToken = default)
     {
+        var nuevoNombre = request.NombreCompleto.Trim();
+        var nuevoCorreo = RegistroService.NormalizarCorreo(request.Correo);
+
+        // Encuentra al usuario en la base de datos
         var usuario = await db.Usuarios
             .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario && u.Activo, cancellationToken);
 
@@ -212,60 +219,61 @@ public sealed class AuthService(
 
         if (!PasswordHasher.Verify(request.ContrasenaActual, usuario.ContrasenaHash, usuario.ContrasenaSalt))
         {
-            return OperacionResultado.Invalido("La contraseña actual es incorrecta.");
+            return OperacionResultado.Invalido("La contraseña a la que se desea actualizar es incorrecta actual es incorrecta.");
         }
-
-        var nombre = request.NombreCompleto.Trim();
-        if (nombre.Length < 3 || nombre.Length > 80)
+        
+        if (nuevoNombre.Length < 3 || nuevoNombre.Length > 80)
         {
             return OperacionResultado.Invalido("El nombre debe tener entre 3 y 80 caracteres.");
         }
 
-        if (!PATRON_NOMBRE_COMPLETO.IsMatch(nombre))
+        if (!PatronesRegulares.PATRON_NOMBRE_COMPLETO.IsMatch(nuevoNombre))
         {
             return OperacionResultado.Invalido("Solo se admiten letras, tildes, espacios, puntos y guiones.");
         }
 
-        var correo = RegistroService.NormalizarCorreo(request.Correo);
-        if (string.IsNullOrWhiteSpace(correo) || !PATRON_CORREO.IsMatch(correo))
+        if (string.IsNullOrWhiteSpace(nuevoCorreo) || !PatronesRegulares.PATRON_CORREO.IsMatch(nuevoCorreo))
         {
             return OperacionResultado.Invalido("Ingrese una dirección de correo válida.");
         }
 
-        var correoEnUso = await db.Usuarios
-            .AnyAsync(u => u.Correo == correo && u.IdUsuario != idUsuario, cancellationToken);
-        if (correoEnUso)
+
+        bool estaCorreoEnUso = await db.Usuarios
+            .AnyAsync(u => u.Correo == nuevoCorreo && u.IdUsuario != idUsuario, cancellationToken);
+        if (estaCorreoEnUso)
         {
             return OperacionResultado.Conflicto("Ya existe una cuenta registrada con ese correo.");
         }
-
+        
         var correoAnterior = usuario.Correo;
-        usuario.NombreCompleto = nombre;
-        usuario.Correo = correo;
-        var correoCambiado = !string.Equals(correoAnterior, correo, StringComparison.Ordinal);
-        if (correoCambiado)
+        usuario.NombreCompleto = nuevoNombre;
+        usuario.Correo = nuevoCorreo;
+        var fueCambiadoCorreo = !string.Equals(correoAnterior, nuevoNombre, StringComparison.Ordinal);
+        if (fueCambiadoCorreo) // Cambiamos el estado de la verificacion solo en caso de que haya sido cambiado el mismo
         {
             usuario.CorreoVerificado = false;
         }
 
         await db.SaveChangesAsync(cancellationToken);
 
-        if (correoCambiado)
+        // Enviamos de nuevo el correo de verificacion para verificar el nuevo correo
+        if (fueCambiadoCorreo)
         {
             await registroService.EmitirYEnviarVerificacionAsync(usuario, cancellationToken);
         }
 
+        // Registramos la accion en al auditoria
         db.RegistrosAuditoria.Add(new RegistroAuditoria
         {
             IdUsuario = idUsuario,
             Modulo = "Usuarios",
-            Accion = $"Modificación de perfil: {correo}",
+            Accion = $"Modificación de perfil: {nuevoCorreo}",
             Fecha = DateTime.UtcNow
         });
         await db.SaveChangesAsync(cancellationToken);
 
         return OperacionResultado.Exito(
-            correoCambiado
+            fueCambiadoCorreo
                 ? "Perfil actualizado. Se envió un correo de verificación al nuevo correo."
                 : "Perfil actualizado correctamente.");
     }
@@ -386,12 +394,6 @@ public sealed class AuthService(
 
         return OperacionResultado.Eliminado("Cuenta dada de baja correctamente.");
     }
-
-    private static readonly Regex PATRON_NOMBRE_COMPLETO =
-        new("^[A-Za-zÁÉÍÓÚÑÜa-záéíóúñü\\s.-]+$", RegexOptions.Compiled);
-
-    private static readonly Regex PATRON_CORREO =
-        new("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", RegexOptions.Compiled);
 
     public async Task<UsuarioDTO?> ObtenerUsuarioActualAsync(
         int idUsuario, CancellationToken cancellationToken = default)

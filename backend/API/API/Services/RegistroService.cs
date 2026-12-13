@@ -194,6 +194,12 @@ public sealed class RegistroService(
         return OperacionResultado.Exito("Correo verificado correctamente. Ya puede iniciar sesión.");
     }
 
+    /// <summary>
+    /// Hace el envio de la 
+    /// </summary>
+    /// <param name="usuario"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     public async Task<bool> EmitirYEnviarVerificacionAsync(Usuario usuario, CancellationToken cancellationToken = default)
     {
         var (tokenPlano, tokenHash, expiracion) = GenerarTokenVerificacion();
