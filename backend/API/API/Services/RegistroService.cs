@@ -47,7 +47,7 @@ public sealed class RegistroService(
 
         if (!PasswordPolicy.EsValida(request.Contrasena))
         {
-            return RegistroResultado.Validacion(PasswordPolicy.MensajeError);
+            return RegistroResultado.Validacion("La contrasña no es valida");
         }
 
         var correoExiste = await db.Usuarios.AnyAsync(u => u.Correo == correo, cancellationToken);

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace API.Services;
+namespace API.Util;
 
 /// <summary>
 /// Usar el algoritmo PBKDF2 para verificar la contraseña del usuario es la forma segura ya que al ser un algortimo lento evita ataques de fuerza bruta, tambien el
@@ -14,7 +14,9 @@ public static class PasswordHasher
 
 
     /// <summary>
-    /// 
+    /// Hashea la contraseña
+    /// </summary>
+    /// <returs>Una tupla con dos datos: el array de bytes con la contraseña hasheada y un array con la salt</returs>
     public static (byte[] Hash, byte[] Salt) Hash(string password)
     {
         var salt = RandomNumberGenerator.GetBytes(SaltSize);

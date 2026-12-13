@@ -7,10 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using API.enums;
 using API.Util;
+using API.TipoRespuestas.RespuestasAutenticacion;
 
 namespace API.Controllers;
-
-
 
 /// <summary>
 /// Clase que recibe las peticiones relacionadas con la autenticación.
@@ -118,7 +117,7 @@ public sealed class AuthController(
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        UsuarioDTO usuario = await authService.ObtenerUsuarioActualAsync(idUsuario, cancellationToken);
+        UsuarioDTO? usuario = await authService.ObtenerUsuarioActualAsync(idUsuario, cancellationToken);
         if (usuario is null)
         {
             DeleteAuthCookies();

@@ -1,35 +1,11 @@
 using API.Data;
 using API.Dtos;
-using API.enums;
 using API.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Win32;
-using System.Text.RegularExpressions;
 using API.Util;
+using API.TipoRespuestas.RespuestasAutenticacion;
 
 namespace API.Services;
-
-/// <summary>
-/// Clase que encapsula los datos del resultado de una respuesta de autenticacion, ademas de los tokens generados.
-/// </summary>
-/// <param name="Response">Es un objeto que contiene los datos de la respuesta, puede ser nulo si el resultado no es exitoso</param>
-/// <param name="AccessToken">El token de acceso generado</param>
-/// <param name="RefreshToken">El token de refresco generado</param>
-public sealed record DataResponse(string AccessToken, string RefreshToken, UsuarioDTO usuario, int ExpiresIn);
-
-
-/// <summary>
-/// Esto es un tipo de clase especial, pensada para transportar datos, sealed no le permite heredar y record le da muchas cualidades importantes como igualdad por valor, constructor automatico.
-/// </summary>
-/// <param name="Tipo">Es un valor que viene de un enum que representa que tipo de resultado se obtuvo, este es un atributo</param>
-/// <param name="Datos">Es un objeto que contiene los datos de la respuesta, puede ser nulo si el resultado no es exitoso, este es un atributo</param>
-public sealed record AuthResultado(AuthResultadoTipo Tipo, DataResponse? Datos = null)
-{
-    // Me devuelve un AuthResultado con el tipo Exito y con los datos que le pasemos.
-    public static AuthResultado Exito(DataResponse datos) => new(AuthResultadoTipo.Exito, datos);
-    public static AuthResultado CredencialesInvalidas() => new(AuthResultadoTipo.CredencialesInvalidas);
-    public static AuthResultado CorreoNoVerificado() => new(AuthResultadoTipo.CorreoNoVerificado);
-}
 
 /// <summary>
 /// Clase que realiza toda la logica de negocio relacionada con la autenticacion de usuarios.
@@ -214,9 +190,10 @@ public sealed class AuthService(
             return OperacionResultado.NoEncontrado("No existe una cuenta activa con ese identificador.");
         }
 
+        // Se verifica que la contraseña sea la correcta antes de proceder a cambiar los datos
         if (!PasswordHasher.Verify(request.ContrasenaActual, usuario.ContrasenaHash, usuario.ContrasenaSalt))
         {
-            return OperacionResultado.Invalido("La contraseña a la que se desea actualizar es incorrecta actual es incorrecta.");
+            return OperacionResultado.Invalido("La contraseña es incorrecta actual es incorrecta.");
         }
         
         if (nuevoNombre.Length < 3 || nuevoNombre.Length > 80)
@@ -276,10 +253,11 @@ public sealed class AuthService(
     }
 
     /// <summary>
-    /// Cambio de la contraseña de la propia cuenta (RF-SU-01.02.03). Requiere la contraseña
-    /// actual, valida la política de contraseñas y revoca los refresh tokens de las demás
-    /// sesiones, conservando la actual.
+    /// Actualiza la contraseña y cierra todas las sesiones abiertas revocando el refresh token.
     /// </summary>
+    /// <param name="request">La solicitud de cambio de contraseña que contiene la contarseña anterior y la nueva</param>
+    /// <param name="refreshTokenActual">El refresh token de la cuenta que pide el cambio de contraseña</param>
+    /// <param name="idUsuario">El id del usuario que se desea cambiar la contraseña</param>
     public async Task<OperacionResultado> CambiarContrasenaAsync(
         int idUsuario,
         CambiarContrasenaRequest request,
@@ -299,14 +277,15 @@ public sealed class AuthService(
             return OperacionResultado.Invalido("La contraseña actual es incorrecta.");
         }
 
-        if (string.Equals(request.NuevaContrasena, request.ContrasenaActual, StringComparison.Ordinal))
+        bool sonContrasenasIguales = string.Equals(request.NuevaContrasena, request.ContrasenaActual, StringComparison.Ordinal);
+        if (sonContrasenasIguales)
         {
             return OperacionResultado.Invalido("La nueva contraseña debe ser distinta de la actual.");
         }
 
         if (!PasswordPolicy.EsValida(request.NuevaContrasena))
         {
-            return OperacionResultado.Invalido(PasswordPolicy.MensajeError);
+            return OperacionResultado.Invalido("La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, un número y un símbolo.");
         }
 
         var (hash, salt) = PasswordHasher.Hash(request.NuevaContrasena);
@@ -342,11 +321,11 @@ public sealed class AuthService(
     }
 
     /// <summary>
-    /// Baja lógica de la propia cuenta desde Mi Perfil (RF-SU-01.02.04). Requiere la contraseña
-    /// actual y no aplica a la cuenta SuperAdministrador, que no puede darse de baja desde la
-    /// propia interfaz.
+    /// Realiza la baja logica de una cuenta de administrador y sus refresh tokens
     /// </summary>
-    public async Task<OperacionResultado> DarDeBajaPropiaAsync(
+    /// <param name="request">La solicitud de dar de baja que viene con la contraseña actual del usuario</param>
+    /// <param name="idUsuario">El ID del usuairo al que se le desea cambiar la contraseña</param>
+    public async Task<OperacionResultado> DarDeBajaPropiaAsync( 
         int idUsuario,
         DarDeBajaRequest request,
         CancellationToken cancellationToken = default)
@@ -372,6 +351,7 @@ public sealed class AuthService(
 
         usuario.Activo = false;
 
+        // Quita los refresh tokens que tengas
         var tokensActivos = await db.RefreshTokens
             .Where(t => t.IdUsuario == idUsuario && !t.Revocado)
             .ToListAsync(cancellationToken);
@@ -392,6 +372,12 @@ public sealed class AuthService(
         return OperacionResultado.Eliminado("Cuenta dada de baja correctamente.");
     }
 
+    /// <summary>
+    /// Obtenemos un usuario
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario que deseamos obtener</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns>Un UsuarioDTO con la imformacion mapeada del usuario del ID pasado</returns>
     public async Task<UsuarioDTO?> ObtenerUsuarioActualAsync(
         int idUsuario, CancellationToken cancellationToken = default)
     {

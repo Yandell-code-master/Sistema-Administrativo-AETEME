@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace API.Dtos;
 
 /// <summary>
-/// Objeto DTO con los datos necesarios para mostrar en la pagina Mi Perfil
+/// Clase DTO con los datos necesarios para mostrar en la pagina Mi Perfil
 /// </summary>
 public sealed class PerfilDTO
 {
@@ -20,6 +20,9 @@ public sealed class PerfilDTO
     public required DateTime FechaCreacion { get; init; }
 }
 
+/// <summary>
+/// Clase DTO que tiene los datos de la solicitud de actualizacion de datos del usuario
+/// </summary>
 public sealed class ActualizarPerfilRequest
 {
     [Required(ErrorMessage = "El nombre completo es obligatorio.")]
@@ -36,6 +39,9 @@ public sealed class ActualizarPerfilRequest
     public string ContrasenaActual { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Clase DTO que tiene los datos necesarios para hacer el cambio de la contraseña
+/// </summary>
 public sealed class CambiarContrasenaRequest
 {
     [Required(ErrorMessage = "La contraseña actual es obligatoria.")]
@@ -45,6 +51,9 @@ public sealed class CambiarContrasenaRequest
     public string NuevaContrasena { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Clase DTO que tiene los necesario para hacer un cambio de contraseña
+/// </summary>
 public sealed class DarDeBajaRequest
 {
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
