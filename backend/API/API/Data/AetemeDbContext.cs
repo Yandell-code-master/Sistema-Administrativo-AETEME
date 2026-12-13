@@ -4,11 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace API.Data;
 
 /// <summary>
-/// Contexto de persistencia del sistema. Esquema derivado del diagrama de clases actual:
-/// roles y estados como texto, módulo de auditoría como texto y FK IdUsuario en RefreshToken,
-/// TokenVerificacionCorreo y RegistroAuditoria. El módulo de noticias sigue el diseño de datos de la
-/// Etapa VI: catálogos CategoriaNoticia y EstadoNoticia con llave foránea, y fechas de creación y
-/// modificación (10 tablas en total).
+/// Contexto de persistencia del sistema
 /// </summary>
 public sealed class AetemeDbContext(DbContextOptions<AetemeDbContext> options) : DbContext(options)
 {
@@ -32,6 +28,7 @@ public sealed class AetemeDbContext(DbContextOptions<AetemeDbContext> options) :
 
     public DbSet<InformacionInstitucional> InformacionInstitucional => Set<InformacionInstitucional>();
 
+    // Esto le dice a EF Core como debe crear la base de datos.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Usuario>(entity =>

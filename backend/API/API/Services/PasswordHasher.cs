@@ -3,7 +3,8 @@ using System.Security.Cryptography;
 namespace API.Services;
 
 /// <summary>
-/// Derivación de claves PBKDF2 con salt aleatorio. El hash y el salt se guardan como bytea.
+/// Usar el algoritmo PBKDF2 para verificar la contraseña del usuario es la forma segura ya que al ser un algortimo lento evita ataques de fuerza bruta, tambien el
+/// algoritmo siempre dura lo mismo en la comparacion por lo que evitamos dar informacion a posibles atacantes.
 /// </summary>
 public static class PasswordHasher
 {
@@ -11,6 +12,9 @@ public static class PasswordHasher
     private const int HashSize = 32;
     private const int Iterations = 100_000;
 
+
+    /// <summary>
+    /// 
     public static (byte[] Hash, byte[] Salt) Hash(string password)
     {
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
@@ -19,6 +23,14 @@ public static class PasswordHasher
         return (hash, salt);
     }
 
+
+    /// <summary>
+    /// Verifica la clave proporcionada contra el hash y el salt almacenados.
+    /// </summary>
+    /// <param name="password">La clave que deseamos verificar</param>
+    /// <param name="hash">El hash de la contraseña</param>
+    /// <param name="salt">El salt utilizado para generar el hash</param>
+    /// <returns>Verdadero si la contraseña es correcta, falso de lo contrario</returns>
     public static bool Verify(string password, byte[] hash, byte[] salt)
     {
         var candidate = Rfc2898DeriveBytes.Pbkdf2(

@@ -38,8 +38,7 @@ function useAhora(intervaloMs = 1000): number {
 
 type EstadoCarga = 'cargando' | 'listo' | 'error';
 
-/* Las 3 noticias más recientes del portal público (GET /api/publico/noticias).
-   La API ya filtra las activas y publicadas y las ordena por fecha. */
+
 function useUltimasNoticias() {
   const [estado, setEstado] = useState<EstadoCarga>('cargando');
   const [noticias, setNoticias] = useState<NoticiaPublica[]>([]);

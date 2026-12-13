@@ -3,11 +3,9 @@ using System.ComponentModel.DataAnnotations;
 namespace API.Dtos;
 
 /// <summary>
-/// Cuenta actual del usuario autenticado tal como la muestra la pantalla de Mi Perfil
-/// (RF-SU-01.02.03 y RF-SU-01.02.04). El estado de verificación y la fecha de creación son
-/// visibles para el propio usuario; el resto de los atributos de persistencia no se exponen.
+/// Objeto DTO con los datos necesarios para mostrar en la pagina Mi Perfil
 /// </summary>
-public sealed class PerfilResponse
+public sealed class PerfilDTO
 {
     public required int IdUsuario { get; init; }
 

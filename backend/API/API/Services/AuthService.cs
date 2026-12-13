@@ -1,39 +1,56 @@
-using System.Text.RegularExpressions;
 using API.Data;
 using API.Dtos;
+using API.enums;
 using API.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Win32;
+using System.Text.RegularExpressions;
 
 namespace API.Services;
 
 /// <summary>
-/// Login, renovación con rotación y cierre de sesión. Las cookie de refresh se gestionan
-/// en el controller; aquí solo se persisten hashes y se aplican las reglas de negocio.
+/// Clase que encapsula los datos del resultado de una respuesta de autenticacion, ademas de los tokens generados.
 /// </summary>
-public sealed record AuthResult(AuthResponse Response, string AccessToken, string RefreshToken);
+/// <param name="Response">Es un objeto que contiene los datos de la respuesta, puede ser nulo si el resultado no es exitoso</param>
+/// <param name="AccessToken">El token de acceso generado</param>
+/// <param name="RefreshToken">El token de refresco generado</param>
+public sealed record DataResponse(string AccessToken, string RefreshToken, UsuarioDTO usuario, int ExpiresIn);
 
-public enum AuthResultadoTipo
-{
-    Exito,
-    CredencialesInvalidas,
-    CorreoNoVerificado
-}
 
-public sealed record AuthResultado(AuthResultadoTipo Tipo, AuthResult? Datos = null)
+/// <summary>
+/// Esto es un tipo de clase especial, pensada para transportar datos, sealed no le permite heredar y record le da muchas cualidades importantes como igualdad por valor, constructor automatico.
+/// </summary>
+/// <param name="Tipo">Es un valor que viene de un enum que representa que tipo de resultado se obtuvo, este es un atributo</param>
+/// <param name="Datos">Es un objeto que contiene los datos de la respuesta, puede ser nulo si el resultado no es exitoso, este es un atributo</param>
+public sealed record AuthResultado(AuthResultadoTipo Tipo, DataResponse? Datos = null)
 {
-    public static AuthResultado Exito(AuthResult datos) => new(AuthResultadoTipo.Exito, datos);
+    // Me devuelve un AuthResultado con el tipo Exito y con los datos que le pasemos.
+    public static AuthResultado Exito(DataResponse datos) => new(AuthResultadoTipo.Exito, datos);
     public static AuthResultado CredencialesInvalidas() => new(AuthResultadoTipo.CredencialesInvalidas);
     public static AuthResultado CorreoNoVerificado() => new(AuthResultadoTipo.CorreoNoVerificado);
 }
 
+/// <summary>
+/// Clase que realiza toda la logica de negocio relacionada con la autenticacion de usuarios.
+/// </summary>
+/// <param name="db">Es el contexto de base de datos que se utiliza para acceder a los datos de la aplicacion</param>
+/// <param name="registroService">Es un servicio que se utiliza para enviar correos de verificacion y otros correos relacionados con la autenticacion</param>
+/// <param name="tokenService">Es un servicio que se utiliza para generar y validar tokens de acceso y refresco</param>
 public sealed class AuthService(
     AetemeDbContext db,
     TokenService tokenService,
     RegistroService registroService)
 {
+
+    /// <summary>
+    /// Inicia sesión con las credenciales proporcionadas.
+    /// </summary>
+    /// <param name="request">Es un objeto que contiene las credenciales de inicio de sesión</param>
     public async Task<AuthResultado> IniciarSesionAsync(
         LoginRequest request, CancellationToken cancellationToken = default)
     {
+
+        // Buscamos al usario activo que posea el correo proporcionado
         var correo = RegistroService.NormalizarCorreo(request.Correo);
         var usuario = await db.Usuarios
             .SingleOrDefaultAsync(u => u.Correo == correo && u.Activo, cancellationToken);
@@ -49,6 +66,7 @@ public sealed class AuthService(
             return AuthResultado.CorreoNoVerificado();
         }
 
+        // Generamos el refresh token y lo guardamos en la base de datos
         var (refreshToken, hash, expiracion) = tokenService.GenerateRefreshToken();
         db.RefreshTokens.Add(new RefreshToken
         {
@@ -58,17 +76,22 @@ public sealed class AuthService(
         });
         await db.SaveChangesAsync(cancellationToken);
 
+        int accesTokenExpiresIn = (int)TokenService.AccessTokenLifetime.Seconds;
+        UsuarioDTO usuarioDTO = MapperService.ToUsuarioDTO(usuario);
+
         var accessToken = tokenService.GenerateAccessToken(usuario);
-        return AuthResultado.Exito(new AuthResult(BuildResponse(usuario), accessToken, refreshToken));
+        return AuthResultado.Exito(new DataResponse(accessToken,refreshToken ,usuarioDTO , accesTokenExpiresIn));
     }
 
     /// <summary>
-    /// Renueva la sesión. Devuelve null cuando el token no existe, está vencido o fue revocado.
+    /// Renueva la sesión. Devuelve null cuando el refresh token no existe, está vencido o fue revocado.
     /// En ese último caso revoca todos los tokens activos del usuario (familia).
     /// </summary>
     public async Task<AuthResultado> RenovarAsync(
         string refreshToken, CancellationToken cancellationToken = default)
     {
+
+        // Trae los tokens con sus usuarios, pero trae solamente el token con el usuario que tenga el hash del refresh token recibido.
         var hash = TokenService.Hash(refreshToken);
         var registro = await db.RefreshTokens
             .Include(t => t.Usuario)
@@ -78,7 +101,7 @@ public sealed class AuthService(
         {
             return AuthResultado.CredencialesInvalidas();
         }
-
+        
         if (registro.Revocado || registro.FechaExpiracion <= DateTime.UtcNow)
         {
             await RevocarFamiliaAsync(registro.IdUsuario, cancellationToken);
@@ -97,7 +120,7 @@ public sealed class AuthService(
 
         // Rotación: el token usado se revoca y se emite uno nuevo con ventana sliding.
         registro.Revocado = true;
-        var (nuevoToken, nuevoHash, expiracion) = tokenService.GenerateRefreshToken();
+        var (nuevoRefreshToken, nuevoHash, expiracion) = tokenService.GenerateRefreshToken();
         db.RefreshTokens.Add(new RefreshToken
         {
             IdUsuario = registro.IdUsuario,
@@ -107,25 +130,40 @@ public sealed class AuthService(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        var accessToken = tokenService.GenerateAccessToken(registro.Usuario);
-        return AuthResultado.Exito(new AuthResult(BuildResponse(registro.Usuario), accessToken, nuevoToken));
-    }
+        int accesTokenExpiresIn = (int)TokenService.AccessTokenLifetime.Seconds;
+        UsuarioDTO usuarioDTO = MapperService.ToUsuarioDTO(registro.Usuario);
 
+        var accessToken = tokenService.GenerateAccessToken(registro.Usuario);
+        return AuthResultado.Exito(new DataResponse(accessToken, nuevoRefreshToken ,usuarioDTO , accesTokenExpiresIn));
+    }
+    
+    /// <summary>
+    /// Le quita al usuario el refresh token, de forma que ya no pueda obtener Acces Token
+    /// </summary>
+    /// <param name="refreshToken">Refresh Token del usuario que deseamos revocar</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     public async Task CerrarSesionAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
-        var hash = TokenService.Hash(refreshToken);
-        var registro = await db.RefreshTokens
+        byte[] hash = TokenService.Hash(refreshToken);
+        var objetoTokenCoincidente = await db.RefreshTokens
             .SingleOrDefaultAsync(t => t.TokenHash == hash, cancellationToken);
 
-        if (registro is null || registro.Revocado)
+        if (objetoTokenCoincidente is null || objetoTokenCoincidente.Revocado)
         {
             return;
         }
 
-        registro.Revocado = true;
+        objetoTokenCoincidente.Revocado = true;
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Revocamos todos los tokens que el usuario tenga relacionados.
+    /// </summary>
+    /// <param name="idUsuario">El usuario al que queremos revocarle los refresh tokens</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
     private async Task RevocarFamiliaAsync(int idUsuario, CancellationToken cancellationToken)
     {
         var tokens = await db.RefreshTokens
@@ -140,41 +178,24 @@ public sealed class AuthService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public static UsuarioResponse ToUsuarioResponse(Usuario usuario) => new()
-    {
-        IdUsuario = usuario.IdUsuario,
-        Rol = usuario.Rol.ToString(),
-        NombreCompleto = usuario.NombreCompleto,
-        Correo = usuario.Correo
-    };
 
-    public static PerfilResponse ToPerfilResponse(Usuario usuario) => new()
-    {
-        IdUsuario = usuario.IdUsuario,
-        Rol = usuario.Rol.ToString(),
-        NombreCompleto = usuario.NombreCompleto,
-        Correo = usuario.Correo,
-        CorreoVerificado = usuario.CorreoVerificado,
-        FechaCreacion = usuario.FechaCreacion
-    };
+
 
     /// <summary>
-    /// Cuenta actual del usuario autenticado para la pantalla de Mi Perfil
-    /// (RF-SU-01.02.03 y RF-SU-01.02.04).
+    /// Informacion de la pagina Mi Pefil
+    /// <param name="idUsuario">ID del usuario que queremos obtener la informacion para la pagina Mi Perfil</param>
+    /// <returns>El objeto de transporte de informacion mapeado desde el usuario el cual pasamos el ID</returns
     /// </summary>
-    public async Task<PerfilResponse?> ObtenerPerfilAsync(
+    public async Task<PerfilDTO?> ObtenerPerfilAsync(
         int idUsuario, CancellationToken cancellationToken = default)
     {
         var usuario = await db.Usuarios
             .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario && u.Activo, cancellationToken);
-        return usuario is null ? null : ToPerfilResponse(usuario);
+        return usuario is null ? null : MapperService.ToPerfilResponse(usuario);
     }
 
     /// <summary>
-    /// Actualización de los datos de la propia cuenta (RF-SU-01.02.03): nombre y correo de
-    /// inicio de sesión. Requiere la contraseña actual. Al cambiar el correo se exige volver a
-    /// verificarlo (CorreoVerificado = false) y se envía el enlace al nuevo correo; la sesión
-    /// actual NO se revoca, por lo que no se cierra ninguna.
+    // Actualizacion de los datos que se muestran en la pagina Mi Perfil
     /// </summary>
     public async Task<OperacionResultado> ActualizarPerfilAsync(
         int idUsuario,
@@ -372,17 +393,11 @@ public sealed class AuthService(
     private static readonly Regex PATRON_CORREO =
         new("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", RegexOptions.Compiled);
 
-    public async Task<UsuarioResponse?> ObtenerUsuarioActualAsync(
+    public async Task<UsuarioDTO?> ObtenerUsuarioActualAsync(
         int idUsuario, CancellationToken cancellationToken = default)
     {
         var usuario = await db.Usuarios
             .SingleOrDefaultAsync(u => u.IdUsuario == idUsuario && u.Activo, cancellationToken);
-        return usuario is null ? null : ToUsuarioResponse(usuario);
+        return usuario is null ? null : MapperService.ToUsuarioDTO(usuario);
     }
-
-    private static AuthResponse BuildResponse(Usuario usuario) => new()
-    {
-        ExpiresIn = (int)TokenService.AccessTokenLifetime.TotalSeconds,
-        Usuario = ToUsuarioResponse(usuario)
-    };
 }

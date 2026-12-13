@@ -1,8 +1,6 @@
 dist
 node_modules
 package-lock.json
-# El design system se mantiene sin reformatear.
 src/styles
 assets
-# Pantallas HTML/JS antiguas: se eliminan en las fases 1-3, no se reformatean.
 usuarios

@@ -5,8 +5,6 @@ import { esSuperAdministrador } from '../lib/roles';
 import { apiFetch } from '../lib/api';
 import { obtenerResumenNoticias } from '../lib/noticiasAdmin';
 
-/* Umbral de «convenio próximo a vencer» (RF-SP-01.01.05). Los documentos no fijan el
-   valor; se acordó 30 días. Se aplicará cuando exista el módulo de patrocinadores. */
 const DIAS_AVISO_CONVENIO = 30;
 
 type EstadoCarga = 'cargando' | 'listo' | 'error';
@@ -20,8 +18,6 @@ interface TarjetaResumen {
   tono: TonoResumen;
 }
 
-/* Tarjetas de la Tabla 23 de Diseño.docx. Eventos y patrocinadores todavía no tienen
-   módulo, así que sus conteos quedan en 0 hasta que existan sus endpoints. */
 function construirTarjetas(noticiasPublicadas: number): TarjetaResumen[] {
   return [
     {
@@ -73,9 +69,6 @@ function EstadoVacio({ icono, mensaje }: { icono: string; mensaje: string }) {
   );
 }
 
-/* Dashboard operativo — pantalla principal del sistema (Diseño.docx, Tabla 23).
-   Exclusivo de Administradores y SuperAdministradores; este último ve además la
-   cantidad de administradores. */
 export default function DashboardPage() {
   const { usuario } = useSesion();
   const puedeGestionarUsuarios = esSuperAdministrador(usuario?.rol);

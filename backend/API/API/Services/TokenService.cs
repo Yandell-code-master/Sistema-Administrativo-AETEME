@@ -8,29 +8,33 @@ using Microsoft.IdentityModel.Tokens;
 namespace API.Services;
 
 /// <summary>
-/// Emite y valida los tokens de la autenticación de doble token.
-/// - JWT de acceso: vigencia fija de 15 minutos.
-/// - Refresh token: opaco, se guarda solo su hash SHA-512; sliding de 30 minutos
-///   de inactividad y rotación de un solo uso.
+/// Encargada de emitir y validar tanto el Access Token como el Refresh Token
 /// </summary>
 public sealed class TokenService(IConfiguration configuration)
 {
     public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan RefreshTokenSlidingLifetime = TimeSpan.FromMinutes(30);
 
+    /// <summary>
+    /// Genera el access token
+    /// </summary>
+    /// <param name="usuario"></param>
+    /// <returns>Recibimos el access token, que viene en base 64</returns>
     public string GenerateAccessToken(Usuario usuario)
     {
         var key = GetSigningKey();
         var now = DateTime.UtcNow;
 
+        // Datos que viajan en el JWT 
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, usuario.IdUsuario.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, usuario.Correo),
             new Claim("rol", usuario.Rol.ToString()),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()) // Identificado unico para cada JWT 
         };
 
+        // Instrucciones para fabricar el JWT
         var descriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
@@ -42,37 +46,56 @@ public sealed class TokenService(IConfiguration configuration)
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
         };
 
-        return new JwtSecurityTokenHandler().WriteToken(
-            new JwtSecurityTokenHandler().CreateToken(descriptor));
+        JwtSecurityTokenHandler handler = new JwtSecurityTokenHandler();
+
+        return handler.WriteToken( handler.CreateToken(descriptor) );
     }
 
-    /// <summary>Devuelve el token en claro (viaja en la cookie) y su hash (se persiste).</summary>
+    /// <summary>
+    /// Crea el refresh token, este token lo crea un base 64 cuando nos lo da en string, esto evita problemas de caracteres especiales.
+    /// </summary>
+    /// <returns>Una tupla con el token en string, con el hash del mismo y la fecha de expiracion</returns>
     public (string Token, byte[] Hash, DateTime FechaExpiracion) GenerateRefreshToken()
     {
-        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)); 
         return (token, Hash(token), DateTime.UtcNow.Add(RefreshTokenSlidingLifetime));
     }
-
+    
+    /// <summary>
+    /// Nos permite hashear un token
+    /// </summary>
+    /// <param name="token">Token el cual sera hasheado</param>
+    /// <returns>Un array de bytes que representa el token hasheado</returns>
     public static byte[] Hash(string token) => SHA512.HashData(Encoding.UTF8.GetBytes(token));
 
-    public bool TryValidateAccessToken(string token, out int idUsuario)
+    /// <summary>
+    /// Valida un AccesToken y ademas y te devuelve con out el id del usuario que posee ese token
+    /// </summary>
+    /// <param name="token">El token que deseamos validar</param>
+    /// <param name="idUsuario">El id del usuario que posee el token</param>
+    /// <returns>Verdadero si el token es valido, falso de lo contrario</returns>
+    public bool TryValidateAccessToken(string token, out int idUsuario) // out te pemrite asignar un valor a una variable externa
     {
         idUsuario = 0;
         var key = GetSigningKey();
 
+        // Creamos reglas de validacion
+        TokenValidationParameters reglasValidacion = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = configuration["Jwt:Issuer"] ?? "AETEME",
+            ValidateAudience = true,
+            ValidAudience = configuration["Jwt:Audience"] ?? "AETEME-Web",
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = key,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+
         try
         {
-            var principal = new JwtSecurityTokenHandler().ValidateToken(token, new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidIssuer = configuration["Jwt:Issuer"] ?? "AETEME",
-                ValidateAudience = true,
-                ValidAudience = configuration["Jwt:Audience"] ?? "AETEME-Web",
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = key,
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.Zero
-            }, out _);
+            // Principal son las claims del JWT
+            var principal = new JwtSecurityTokenHandler().ValidateToken(token, reglasValidacion, out _);
 
             var sub = principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
             return int.TryParse(sub, out idUsuario);
@@ -87,15 +110,22 @@ public sealed class TokenService(IConfiguration configuration)
         }
     }
 
+    /// <summary>
+    /// Nos proporciana la clave la cual se combinara con los datos del JWT para generar la firma.
+    /// </summary>
+    /// <returns>Devuelve la clave en un obejto de tipo clave simetrica</returns>
     private SymmetricSecurityKey GetSigningKey()
     {
         var secret = configuration["Jwt:Key"];
+
+        // Valida que la clave sea suficientemente segura antes de usuarla
         if (string.IsNullOrWhiteSpace(secret) || secret.Length < 32)
         {
             throw new InvalidOperationException(
                 "Jwt:Key debe configurarse con al menos 32 caracteres.");
         }
 
+        // Por ultimo lo envolvemos en un objeto que le dice al generador de JWT que tipo de clave es
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
     }
 }
