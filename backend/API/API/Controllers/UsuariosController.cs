@@ -47,6 +47,7 @@ public sealed class UsuariosController(
     /// <param name="id">El ID del usuario que vamos a eliminar</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
+    [Authorize(Roles = "SuperAdministrador")]
     [HttpDelete("delete/{id:int}")]
     public async Task<IActionResult> DarDeBaja(int id, CancellationToken cancellationToken)
     {
@@ -64,6 +65,13 @@ public sealed class UsuariosController(
         return NoContent();
     }
 
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="request">La informacion necesario para hacer el registro</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    [Authorize(Roles = "SuperAdministrador")]
     [EnableRateLimiting("registro")]
     [HttpPost]
     public async Task<IActionResult> RegistrarAdministrador(

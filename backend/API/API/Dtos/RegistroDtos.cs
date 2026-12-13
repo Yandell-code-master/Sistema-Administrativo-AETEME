@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace API.Dtos;
 
+/// <summary>
+/// Clase DTO que nos permite encapsular los datos de una solicitud de registro
+/// </summary>
 public sealed class RegistrarAdministradorRequest
 {
     [Required(ErrorMessage = "El nombre completo es obligatorio.")]

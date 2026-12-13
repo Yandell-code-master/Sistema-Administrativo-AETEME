@@ -28,6 +28,9 @@ builder.Services.AddScoped<NoticiaPdfService>();
 
 // Publica automáticamente las noticias programadas cuando llega su fecha.
 builder.Services.AddHostedService<PublicacionProgramadaWorker>();
+
+// Aqui configuramos en el contenedor de dependencias que cuando se pida un IOptions<EmailOptions> nos devuelva un objeto con todo lo que se encontro en las variables
+// de entorno en la seccion de "Email"
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<RegistroService>();

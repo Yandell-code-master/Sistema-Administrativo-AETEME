@@ -26,12 +26,25 @@ public sealed record OperacionResultado(bool Ok, int StatusCode, string Mensaje)
     public static OperacionResultado Invalido(string mensaje) => new(false, StatusCodes.Status400BadRequest, mensaje);
 }
 
+/// <summary>
+/// 
+/// </summary>
+/// <param name="db">Contexto de la base de datos</param>
+/// <param name="emailSender">Servicio de envio de correos electronicos</param>
+/// <param name="emailOptions">Es el objeto que ASP.NET inyecta con todas la configuraciones para el servicio de Email que vienen de variables de entornos</param>
+/// <param name="logger">Es un registrador de eventos</param>
 public sealed class RegistroService(
     AetemeDbContext db,
     IEmailSender emailSender,
     IOptions<EmailOptions> emailOptions,
     ILogger<RegistroService> logger)
 {
+    /// <summary>
+    /// Le permite al SuperAdministrador registrar un Usuario Administrador
+    /// </summary>
+    /// <param name="request">Toda la informacion necesaria para hacer un registro</param>
+    /// <param name="idUsuarioActor">El ID del SuperAdministrador</param>
+    /// <returns></returns>
     public async Task<RegistroResultado> RegistrarAdministradorAsync(
         RegistrarAdministradorRequest request,
         int idUsuarioActor,
@@ -194,11 +207,11 @@ public sealed class RegistroService(
     }
 
     /// <summary>
-    /// Hace el envio de la 
+    /// Hace el envio del correo de verificacion.
     /// </summary>
-    /// <param name="usuario"></param>
+    /// <param name="usuario">El usuario al que ser desea verificar</param>
     /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <returns>Verdadero si logra enviar el correo, falso de lo contrario</returns>
     public async Task<bool> EmitirYEnviarVerificacionAsync(Usuario usuario, CancellationToken cancellationToken = default)
     {
         var (tokenPlano, tokenHash, expiracion) = TokenService.GenerarTokenVerificacionCorreo();

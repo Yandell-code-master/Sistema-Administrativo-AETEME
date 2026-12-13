@@ -16,7 +16,7 @@ public sealed class UsuariosService(
     RegistroService registroService)
 {
     /// <summary>
-    /// Nos da una lsita de los usuarios menos el que hizo la peticion que es el SuperAdministador
+    /// Nos da una lista de los usuarios menos el que hizo la peticion que es el SuperAdministador
     /// </summary>
     /// <param name="idUsuarioActor">El ID del usuario administrador, se usa para excluirlo de la lista</param>
     public async Task<IReadOnlyList<UsuarioListadoResponse>> ListarAsync(
