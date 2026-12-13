@@ -5,7 +5,7 @@ using System.Text;
 using API.Models;
 using Microsoft.IdentityModel.Tokens;
 
-namespace API.Services;
+namespace API.Util;
 
 /// <summary>
 /// Encargada de emitir y validar tanto el Access Token como el Refresh Token
@@ -14,6 +14,8 @@ public sealed class TokenService(IConfiguration configuration)
 {
     public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan RefreshTokenSlidingLifetime = TimeSpan.FromMinutes(30);
+    private const int HorasExpiracionTokenVerificacionCorreo = 24;
+
 
     /// <summary>
     /// Genera el access token
@@ -127,5 +129,19 @@ public sealed class TokenService(IConfiguration configuration)
 
         // Por ultimo lo envolvemos en un objeto que le dice al generador de JWT que tipo de clave es
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
+    }
+
+    /// <summary>
+    /// Generamos un token para verificar el correo
+    /// </summary>
+    /// <returns>Una tupla con tres valores, el token en texto plano, el hash en bytes y la fecha de expiracion del mismo</returns>
+    public static (string Token, byte[] Hash, DateTime Expiracion) GenerarTokenVerificacionCorreo()
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64))
+            .Replace("+", "-")
+            .Replace("/", "_")
+            .TrimEnd('=');
+        var hash = TokenService.Hash(token);
+        return (token, hash, DateTime.UtcNow.AddHours(HorasExpiracionTokenVerificacionCorreo));
     }
 }

@@ -3,6 +3,7 @@ using API.Data;
 using API.Dtos;
 using API.Models;
 using API.Services.Email;
+using API.Util;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -31,8 +32,6 @@ public sealed class RegistroService(
     IOptions<EmailOptions> emailOptions,
     ILogger<RegistroService> logger)
 {
-    private const int HorasExpiracionToken = 24;
-
     public async Task<RegistroResultado> RegistrarAdministradorAsync(
         RegistrarAdministradorRequest request,
         int idUsuarioActor,
@@ -202,7 +201,7 @@ public sealed class RegistroService(
     /// <returns></returns>
     public async Task<bool> EmitirYEnviarVerificacionAsync(Usuario usuario, CancellationToken cancellationToken = default)
     {
-        var (tokenPlano, tokenHash, expiracion) = GenerarTokenVerificacion();
+        var (tokenPlano, tokenHash, expiracion) = TokenService.GenerarTokenVerificacionCorreo();
         db.TokensVerificacionCorreo.Add(new TokenVerificacionCorreo
         {
             IdUsuario = usuario.IdUsuario,
@@ -237,16 +236,6 @@ public sealed class RegistroService(
         {
             token.FechaUso = ahora;
         }
-    }
-
-    private static (string Token, byte[] Hash, DateTime Expiracion) GenerarTokenVerificacion()
-    {
-        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64))
-            .Replace("+", "-")
-            .Replace("/", "_")
-            .TrimEnd('=');
-        var hash = TokenService.Hash(token);
-        return (token, hash, DateTime.UtcNow.AddHours(HorasExpiracionToken));
     }
 
     /// <summary>

@@ -179,9 +179,6 @@ public sealed class AuthService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-
-
-
     /// <summary>
     /// Informacion de la pagina Mi Pefil
     /// <param name="idUsuario">ID del usuario que queremos obtener la informacion para la pagina Mi Perfil</param>
