@@ -106,7 +106,7 @@ public sealed class AuthController(
 
 
     /// <summary>
-    /// Nos da la infomracion del usuario activo
+    /// Nos da la infomracion de la sesion activa
     /// </summary>
     /// <returns>Un UsuarioDTO con la informacion del Usuario Activo</returns>
     [Authorize]
@@ -132,125 +132,6 @@ public sealed class AuthController(
         }
 
         return Ok(usuario);
-    }
-
-    /// <summary>
-    /// Nos entregala informacion del perfil del usuario que esta iniciado en el momento de la peticion
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpGet("perfil")]
-    public async Task<ActionResult<PerfilDTO>> ObtenerPerfil(CancellationToken cancellationToken)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        PerfilDTO? usuario = await authService.ObtenerPerfilAsync(idUsuario, cancellationToken);
-        if (usuario is null)
-        {
-            cookieManager.DeleteAuthCookies(Response);
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        return Ok(usuario);
-    }
-
-    
-    /// <summary>
-    /// Nos permite acutalizar la informacion del perfil de un usuario
-    /// </summary>
-    /// <param name="request">La informacion nueva que el usuario quiere actualizar</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    [Authorize] // El autorize sin el rol significa que solo puede usar el endpoint quien este autenticado
-    [DisableRateLimiting]
-    [HttpPut("perfil")]
-    public async Task<IActionResult> ActualizarPerfil(
-        [FromBody] ActualizarPerfilRequest request,
-        CancellationToken cancellationToken)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var resultado = await authService.ActualizarPerfilAsync(idUsuario, request, cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return NoContent();
-    }
-    
-    /// <summary>
-    /// Nos permite actualizar la contraseña del usuario
-    /// </summary>
-    /// <param name="request">La informacion con la contraseña nueva y la actual</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>Una respuesta sin contenido en el caso de que se haya hecho el cambio adecuado</returns>
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpPut("perfil/contrasena")]
-    public async Task<IActionResult> CambiarContrasena(
-        [FromBody] CambiarContrasenaRequest request,
-        CancellationToken cancellationToken)
-    {
-        string? refreshToken = Request.Cookies[CookieManager.RefreshCookieName];
-
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var resultado = await authService.CambiarContrasenaAsync(
-            idUsuario, request,refreshToken , cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return NoContent();
-    }
-
-
-    /// <summary>
-    /// Da de baja la cuenta del usuario que esta iniciado en el momento de la peticion
-    /// </summary>
-    /// <param name="request">La contraseña actual para poder confimar la eliminacion de la cuenta</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpDelete("perfil")]
-    public async Task<IActionResult> DarDeBaja(
-        [FromBody] DarDeBajaRequest request,
-        CancellationToken cancellationToken)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var resultado = await authService.DarDeBajaPropiaAsync(idUsuario, request, cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return NoContent();
     }
 
     /// <summary>

@@ -12,8 +12,7 @@ namespace API.Services;
 public sealed class UsuariosService(AetemeDbContext db)
 {
     /// <summary>
-    /// Cuentas activas del resto del equipo. La cuenta del SuperAdministrador que consulta
-    /// no se incluye: la propia cuenta se administra desde Mi Perfil (Diseño.docx).
+    /// 
     /// </summary>
     public async Task<IReadOnlyList<UsuarioListadoResponse>> ListarAsync(
         int idUsuarioActor,
