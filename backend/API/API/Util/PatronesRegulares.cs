@@ -19,5 +19,11 @@ namespace API.Util
         /// </summary>
         public static readonly Regex PATRON_CORREO =
             new("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Patron regular para verificar el nombre de la imagenes.
+        /// </summary>
+        public static readonly Regex NombreValido = new(
+            @"^[0-9a-f]{32}\.(png|jpg)\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     }
 }

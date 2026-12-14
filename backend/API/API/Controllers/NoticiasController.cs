@@ -8,8 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers;
 
 /// <summary>
-/// Administración de noticias (Administrador y SuperAdministrador). Cubre RF-SN-01.01.01 a RF-SN-01.01.04.
+/// Contoller que recibe las peticiones para la dministracion de las noticias
 /// </summary>
+/// <param name="imagenService"></param>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]

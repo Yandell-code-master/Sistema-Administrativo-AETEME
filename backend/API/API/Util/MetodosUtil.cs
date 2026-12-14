@@ -22,6 +22,7 @@ namespace API.Util
         /// <returns></returns>
         public static bool HashVerify(byte[] hashA, byte[] hashB)
             => CryptographicOperations.FixedTimeEquals(hashA, hashB);
+
     }
 
 }
