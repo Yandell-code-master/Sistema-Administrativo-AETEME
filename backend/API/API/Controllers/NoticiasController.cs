@@ -5,6 +5,8 @@ using API.Services;
 using API.Util;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using API.enums;
+using API.TipoRespuestas.RespuestasNoticias;
 
 namespace API.Controllers;
 
@@ -21,7 +23,11 @@ public sealed class NoticiasController(
     NoticiaService noticiaService, ImagenService imagenService, NoticiaPdfService pdfService) : ControllerBase
 {
 
-
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="filtro">Los filtros aplicados</param>
+    /// <returns>Respuesta HTTP Ok con las noticias</returns>
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery] NoticiaFiltroRequest filtro, CancellationToken cancellationToken)
@@ -149,6 +155,11 @@ public sealed class NoticiasController(
         return Ok(new ImagenResponse { Ruta = ruta });
     }
 
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="resultado"></param>
+    /// <returns></returns>
     private IActionResult RespuestaDeError(ResultadoNoticia resultado)
     {
         switch (resultado.Tipo)

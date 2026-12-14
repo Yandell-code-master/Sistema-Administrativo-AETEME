@@ -156,7 +156,7 @@ if (app.Environment.IsDevelopment())
 }
 
 // Imágenes subidas por el sistema (noticias, y más adelante logotipos). Bajo /api para que el proxy de Vite las alcance.
-var carpetaUploads = ImagenService.ObtenerCarpetaRaiz(app.Configuration, app.Environment.ContentRootPath);
+var carpetaUploads = ImagenService.ObtenerRutaCarpetaUploads(app.Configuration, app.Environment.ContentRootPath);
 Directory.CreateDirectory(carpetaUploads);
 app.UseStaticFiles(new StaticFileOptions
 {

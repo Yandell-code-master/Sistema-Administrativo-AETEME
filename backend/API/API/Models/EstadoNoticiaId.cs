@@ -1,8 +1,7 @@
 namespace API.Models;
 
 /// <summary>
-/// Id fijos de la tabla EstadoNoticia (se cargan como datos iniciales en la migración). Permiten que
-/// el código y las restricciones de la base hablen de estados sin consultar el catálogo.
+/// 
 /// </summary>
 public static class EstadoNoticiaId
 {
@@ -22,20 +21,25 @@ public static class EstadoNoticiaId
     public static string Nombre(int idEstado) =>
         Todos.FirstOrDefault(estado => estado.Id == idEstado).Nombre ?? "Desconocido";
 
-    /// <summary>Busca el estado por su nombre sin distinguir mayúsculas.</summary>
-    public static bool TryObtenerId(string? nombre, out int idEstado)
+    /// <summary>
+    /// Busca el id de un tipo de estado con el nombre
+    /// </summary>
+    /// <param name="nombreEstadoBuscado">El nombre del tipo de estado del que buscamos el id</param>
+    /// <param name="idEstadoExterno">Variable externa que vamos a inyectarle el id del estado encontrado</param>
+    /// <returns>Verdadero si encuentra coincidencia en el nombreBuscado, falso de lo contrario</returns>
+    public static bool TryObtenerId(string? nombreEstadoBuscado, out int idEstadoExterno)
     {
-        var buscado = nombre?.Trim();
-        foreach (var (id, texto) in Todos)
+        nombreEstadoBuscado = nombreEstadoBuscado?.Trim();
+        foreach (var (idEstado, nombreEstado) in Todos)
         {
-            if (string.Equals(texto, buscado, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(nombreEstado, nombreEstadoBuscado, StringComparison.OrdinalIgnoreCase))
             {
-                idEstado = id;
+                idEstadoExterno = idEstado;
                 return true;
             }
         }
 
-        idEstado = 0;
+        idEstadoExterno = 0;
         return false;
     }
 }

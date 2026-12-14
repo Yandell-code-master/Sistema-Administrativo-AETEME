@@ -1,43 +1,16 @@
-using System.Text.RegularExpressions;
 using API.Data;
 using API.Dtos;
 using API.Models;
 using API.Util;
 using Microsoft.EntityFrameworkCore;
+using API.TipoRespuestas.RespuestasNoticias;
 
 namespace API.Services;
 
-public enum TipoResultadoNoticia
-{
-    Ok,
-    Invalida,
-    NoEncontrada,
-    Desactivada
-}
-
-/// <summary>Resultado de crear o modificar una noticia; el controller lo traduce a una respuesta HTTP.</summary>
-public sealed class ResultadoNoticia
-{
-    public required TipoResultadoNoticia Tipo { get; init; }
-    public NoticiaResponse? Noticia { get; init; }
-    public Dictionary<string, string[]>? Errores { get; init; }
-
-    public static ResultadoNoticia Ok(NoticiaResponse noticia) =>
-        new() { Tipo = TipoResultadoNoticia.Ok, Noticia = noticia };
-
-    public static ResultadoNoticia ConErrores(Dictionary<string, string[]> errores) =>
-        new() { Tipo = TipoResultadoNoticia.Invalida, Errores = errores };
-
-    public static ResultadoNoticia NoExiste() => new() { Tipo = TipoResultadoNoticia.NoEncontrada };
-
-    public static ResultadoNoticia EstaDesactivada() => new() { Tipo = TipoResultadoNoticia.Desactivada };
-}
-
 /// <summary>
-/// Reglas de negocio del Subsistema de Noticias (RF-SN-01.01): consulta con filtros y paginación,
-/// creación, modificación y desactivación lógica, y la vista pública. Cada cambio deja su registro
-/// en la bitácora de auditoría dentro de la misma transacción que la operación.
+/// Clase que administra la logica de negocio de las noticias
 /// </summary>
+/// <param name="db">Objeto que contiene el contexto de la base de datos</param>
 public sealed class NoticiaService(AetemeDbContext db)
 {
     public const string Modulo = "Noticias";
@@ -45,13 +18,12 @@ public sealed class NoticiaService(AetemeDbContext db)
     private const int TituloMin = 5;
     private const int TituloMax = 200;
     private const int CuerpoMin = 20;
-    private const int ExtractoMax = 120;
 
     // Costa Rica no tiene horario de verano: es UTC-6 todo el año. Se usa para interpretar los
     // filtros por fecha (AAAA-MM-DD) como días de Costa Rica y no como días UTC.
     private static readonly TimeSpan DesfaseCostaRica = TimeSpan.FromHours(-6);
 
-    private static readonly Regex Espacios = new(@"\s+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    
 
     /* ---------- Categorías ---------- */
 
@@ -65,11 +37,16 @@ public sealed class NoticiaService(AetemeDbContext db)
             .ToListAsync(cancellationToken);
     }
 
-    /* ---------- Administración ---------- */
-
+    
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="filtro">Todos los filtros aplicados en la busqueda de noticias</param>
+    /// <returns></returns>
     public async Task<PaginaResponse<NoticiaListadoResponse>> ListarAsync(
         NoticiaFiltroRequest filtro, CancellationToken cancellationToken = default)
     {
+        // Obtenemos la consulta completa con el filtro agregado
         var consulta = AplicarBusqueda(ConsultaBase(), filtro.Termino);
 
         if (!string.IsNullOrWhiteSpace(filtro.Categoria))
@@ -92,7 +69,7 @@ public sealed class NoticiaService(AetemeDbContext db)
 
         consulta = AplicarRangoDeFechas(consulta, filtro.Desde, filtro.Hasta);
 
-        var total = await consulta.CountAsync(cancellationToken);
+        var totalNoticias = await consulta.CountAsync(cancellationToken);
         var noticias = await consulta
             .OrderByDescending(n => n.IdNoticia)
             .Skip((filtro.Pagina - 1) * filtro.PorPagina)
@@ -101,11 +78,11 @@ public sealed class NoticiaService(AetemeDbContext db)
 
         return new PaginaResponse<NoticiaListadoResponse>
         {
-            Items = noticias.Select(AListado).ToList(),
-            Total = total,
+            Items = noticias.Select(MapperService.ToListadoNoticiaResponse).ToList(),
+            Total = totalNoticias,
             Pagina = filtro.Pagina,
             PorPagina = filtro.PorPagina,
-            TotalPaginas = CalcularTotalPaginas(total, filtro.PorPagina)
+            TotalPaginas = CalcularTotalPaginas(totalNoticias, filtro.PorPagina)
         };
     }
 
@@ -299,9 +276,11 @@ public sealed class NoticiaService(AetemeDbContext db)
         };
     }
 
-    /* ---------- Consultas ---------- */
-
-    // Lectura sin seguimiento y con la categoría cargada (se necesita su nombre en todas las respuestas).
+    
+    /// <summary>
+    /// Nos da una consulta a la bse de datos de las noticias con sus respecitvas categorias
+    /// </summary>
+    /// <returns>Objeto IQueryable que obtiene las noticias y sus categorias</returns>
     private IQueryable<Noticia> ConsultaBase() =>
         db.Noticias.AsNoTracking().Include(n => n.CategoriaNoticia);
 
@@ -310,6 +289,16 @@ public sealed class NoticiaService(AetemeDbContext db)
         ConsultaBase()
             .Where(n => n.Activo && n.IdEstadoNoticia == EstadoNoticiaId.Publicada && n.FechaPublicacion <= ahora);
 
+    /// <summary>
+    /// Nos da una consulta con un filtro like agregado el cual filtra por el titulo y el cuerpo
+    /// </summary>
+    /// <param name="consulta">La consulta base a la que le queremos agregar el filtro</param>
+    /// <param name="termino">Lo que le vamos a agregar a la consulta para que filtre por</param>
+    /// <example>
+    /// termino = Hola
+    /// Entonces busca solamente las noticias que en su titulo o en el cuerpo contengan hola
+    /// </example>
+    /// <returns></returns>
     private static IQueryable<Noticia> AplicarBusqueda(IQueryable<Noticia> consulta, string? termino)
     {
         if (string.IsNullOrWhiteSpace(termino))
@@ -317,14 +306,23 @@ public sealed class NoticiaService(AetemeDbContext db)
             return consulta;
         }
 
-        var patron = $"%{EscaparLike(termino.Trim())}%";
+        var patron = $"%{EscaparLike(termino.Trim())}%"; // Los signos de porcentaje es para que el filtro se por "contiene"
         return consulta.Where(n =>
             EF.Functions.ILike(n.Titulo, patron, "\\") || EF.Functions.ILike(n.Cuerpo, patron, "\\"));
     }
 
+    /// <summary>
+    /// Le aplica a una consulta dada un rango de fecha, para que solo traiga noticias de ese rango especifico
+    /// </summary>
+    /// <param name="consulta"></param>
+    /// <param name="desde">El dia en donde comienza el rango de fecha que se desea aplicar</param>
+    /// <param name="hasta">El dia hasta donde termina el rango de fecha que se desea aplicar</param>
+    /// <returns>Consulta con el rango de fecha aplicado</returns>
     private static IQueryable<Noticia> AplicarRangoDeFechas(
         IQueryable<Noticia> consulta, DateOnly? desde, DateOnly? hasta)
     {
+
+        // Aplica el rango de fecha desde el inicio del dia
         if (desde is { } fechaDesde)
         {
             var inicio = InicioDelDiaUtc(fechaDesde);
@@ -343,7 +341,11 @@ public sealed class NoticiaService(AetemeDbContext db)
         return consulta;
     }
 
-    // Medianoche (hora de Costa Rica) de ese día, expresada en UTC.
+    /// <summary>
+    /// Obtiene el inicio de un dia dado en formato UTC
+    /// </summary>
+    /// <param name="dia">El dia al que se le quiere obtener el inicio</param>
+    /// <returns>Objeto DateTime con formato UTC con el inicio del dia</returns>
     private static DateTime InicioDelDiaUtc(DateOnly dia)
     {
         if (dia.Year >= 9999)
@@ -355,10 +357,25 @@ public sealed class NoticiaService(AetemeDbContext db)
         return DateTime.SpecifyKind(local - DesfaseCostaRica, DateTimeKind.Utc);
     }
 
-    // Escapa los comodines de LIKE para que el texto buscado se tome literalmente.
+    /// <summary>
+    /// Le pone barra invertidas delante a caracteres especiales para que la base de datos entienda que son texto no comodines, a esto se le conoce como escapar.
+    /// </summary>
+    /// <param name="texto">El texto que queremos escapar</param>
+    /// <returns>El string escapado, o sea con barra invertidas antes de caracteres especiales para que se interpreten como texto</returns>
+    /// <example>
+    /// Entrada:   100%_oferta
+    /// Salida:    100\%\_oferta
+    /// Patrón:    %100\%\_oferta%
+    /// </example>
     private static string EscaparLike(string texto) =>
         texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
+    /// <summary>
+    /// Calcula el total de las paginas
+    /// </summary>
+    /// <param name="total">Total de items que se mostraran en la pagina</param>
+    /// <param name="porPagina">Cuatos items se muestran por pagina</param>
+    /// <returns>Un entero que obtenemos de la divicion entre el total de pagina y la cantidad que se muestra en cada una</returns>
     private static int CalcularTotalPaginas(int total, int porPagina) =>
         Math.Max(1, (int)Math.Ceiling(total / (double)porPagina));
 
@@ -479,13 +496,6 @@ public sealed class NoticiaService(AetemeDbContext db)
             Fecha = fecha
         });
 
-    /* ---------- Mapeo a DTOs ---------- */
-
-    private static string CrearExtracto(string cuerpo)
-    {
-        var plano = Espacios.Replace(cuerpo, " ").Trim();
-        return plano.Length > ExtractoMax ? $"{plano[..ExtractoMax].TrimEnd()}…" : plano;
-    }
 
     private static NoticiaResponse ADetalle(Noticia noticia, string nombreCategoria) => new()
     {
@@ -501,25 +511,11 @@ public sealed class NoticiaService(AetemeDbContext db)
         FechaModificacion = noticia.FechaModificacion
     };
 
-    private static NoticiaListadoResponse AListado(Noticia noticia) => new()
-    {
-        IdNoticia = noticia.IdNoticia,
-        Titulo = noticia.Titulo,
-        Extracto = CrearExtracto(noticia.Cuerpo),
-        Categoria = noticia.CategoriaNoticia.Nombre,
-        Estado = EstadoNoticiaId.Nombre(noticia.IdEstadoNoticia),
-        FechaPublicacion = noticia.FechaPublicacion,
-        RutaImagenDestacada = noticia.RutaImagenDestacada,
-        Activo = noticia.Activo,
-        FechaCreacion = noticia.FechaCreacion,
-        FechaModificacion = noticia.FechaModificacion
-    };
-
     private static NoticiaPublicaListadoResponse APublicaListado(Noticia noticia) => new()
     {
         IdNoticia = noticia.IdNoticia,
         Titulo = noticia.Titulo,
-        Extracto = CrearExtracto(noticia.Cuerpo),
+        Extracto = noticia.ObtenerExtractoDelCuerpo(),
         Categoria = noticia.CategoriaNoticia.Nombre,
         FechaPublicacion = noticia.FechaPublicacion!.Value,
         RutaImagenDestacada = noticia.RutaImagenDestacada

@@ -1,5 +1,6 @@
 ﻿using API.Dtos;
 using API.enums;
+using API.Services;
 
 namespace API.TipoRespuestas
 {
@@ -59,6 +60,28 @@ namespace API.TipoRespuestas
             public static OperacionResultado NoEncontrado(string mensaje) => new(false, StatusCodes.Status404NotFound, mensaje);
             public static OperacionResultado Conflicto(string mensaje) => new(false, StatusCodes.Status409Conflict, mensaje);
             public static OperacionResultado Invalido(string mensaje) => new(false, StatusCodes.Status400BadRequest, mensaje);
+        }
+    }
+
+    namespace RespuestasNoticias{
+        /// <summary>
+        /// El objeto que contiene los datos de una respuesta dada a una peticion al modulo noticia
+        /// </summary>
+        public sealed class ResultadoNoticia
+        {
+            public required TipoResultadoNoticia Tipo { get; init; }
+            public NoticiaResponse? Noticia { get; init; }
+            public Dictionary<string, string[]>? Errores { get; init; }
+
+            public static ResultadoNoticia Ok(NoticiaResponse noticia) =>
+                new() { Tipo = TipoResultadoNoticia.Ok, Noticia = noticia };
+
+            public static ResultadoNoticia ConErrores(Dictionary<string, string[]> errores) =>
+                new() { Tipo = TipoResultadoNoticia.Invalida, Errores = errores };
+
+            public static ResultadoNoticia NoExiste() => new() { Tipo = TipoResultadoNoticia.NoEncontrada };
+
+            public static ResultadoNoticia EstaDesactivada() => new() { Tipo = TipoResultadoNoticia.Desactivada };
         }
     }
 }

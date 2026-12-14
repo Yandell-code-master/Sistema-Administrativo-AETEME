@@ -1,7 +1,11 @@
+using API.Util;
+using System.Runtime.CompilerServices;
+
 namespace API.Models;
 
 public sealed class Noticia
 {
+    private const int ExtractoMax = 120;
     public int IdNoticia { get; set; }
 
     public int IdCategoriaNoticia { get; set; }
@@ -27,4 +31,17 @@ public sealed class Noticia
     public DateTime FechaCreacion { get; set; }
 
     public DateTime? FechaModificacion { get; set; }
+
+    /// <summary>
+    /// Nos da un extracto del texto de cuerpo basandose en un numero maximo constante
+    /// </summary>
+    /// <returns>El texto extraido del cuerpo</returns>
+    public string ObtenerExtractoDelCuerpo()
+    {
+        // Aqui le decimos que en las partes del texto que coincidan con el patron regular reemplace por espacios " "
+        var cuerpoSinEspaciosDemas = PatronesRegulares.Espacios.Replace(Cuerpo, " ").Trim();
+
+        // Si el cuerpo sobrepasa lo maximo que podemos mostrar en la pagina entonces solamente devuelve un extracto del mismo
+        return cuerpoSinEspaciosDemas.Length > ExtractoMax ? $"{cuerpoSinEspaciosDemas[..ExtractoMax].TrimEnd()}…" : cuerpoSinEspaciosDemas;
+    }
 }

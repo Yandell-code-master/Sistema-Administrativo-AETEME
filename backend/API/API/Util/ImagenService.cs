@@ -17,7 +17,7 @@ public sealed class ImagenService(IConfiguration configuration, IHostEnvironment
     private static readonly byte[] FirmaPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly byte[] FirmaJpg = [0xFF, 0xD8, 0xFF];
 
-    private string RutaCarpetaUploads => ObtenerRutaCarpetaUploads(configuration, environment.ContentRootPath); // ContentRootPath en done esta el archivo .csproj
+    public string RutaCarpetaUploads => ObtenerRutaCarpetaUploads(configuration, environment.ContentRootPath); // ContentRootPath en done esta el archivo .csproj
 
     /// <summary>
     /// Indica si la ruta tiene exactamente el formato que genera <see cref="GuardarAsync"/>
