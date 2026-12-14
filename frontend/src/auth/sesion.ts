@@ -10,6 +10,7 @@ export interface UsuarioSesion {
 
 export type EstadoSesion = 'cargando' | 'autenticado' | 'anonimo' | 'error';
 
+/*Esto son todos los datos que son necesarios que exponga la sesión*/
 export interface SesionContextValue {
   estado: EstadoSesion;
   usuario: UsuarioSesion | null;
@@ -19,12 +20,15 @@ export interface SesionContextValue {
   reintentar: () => void;
 }
 
+// Esto es el contexto en si
 export const SesionContext = createContext<SesionContextValue | null>(null);
 
+// Esto nos devuelve los datos que estan dentro del contexto
 export function useSesion(): SesionContextValue {
   const context = useContext(SesionContext);
   if (!context) {
     throw new Error('useSesion debe usarse dentro de SesionProvider.');
   }
+  
   return context;
 }

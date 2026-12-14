@@ -1,9 +1,11 @@
-namespace API.Services.Email;
+namespace API.Options;
 
+/// <summary>
+/// Configuramos la forma en la que se debe mapear las opciones de EmailOption, de forma que el contenedor de dependencias nos lo puede armar de forma correcta
+/// </summary>
 public sealed class EmailOptions
 {
     public const string SectionName = "Email";
-
     public SmtpOptions Smtp { get; init; } = new();
     public string VerificacionUrlBase { get; init; } = string.Empty;
 
@@ -14,6 +16,7 @@ public sealed class EmailOptions
             return;
         }
 
+        // En produccin valida si faltan variables de entorno
         var faltantes = new List<string>();
         if (string.IsNullOrWhiteSpace(Smtp.Host)) faltantes.Add("Email:Smtp:Host");
         if (Smtp.Port <= 0) faltantes.Add("Email:Smtp:Port");
@@ -28,6 +31,9 @@ public sealed class EmailOptions
     }
 }
 
+/// <summary>
+/// Clase que contiene la estructura que debe tener una conexion SMTP, viene sin datos ya que estos los inyecto ASP.NET
+/// </summary>
 public sealed class SmtpOptions
 {
     public string Host { get; init; } = string.Empty;

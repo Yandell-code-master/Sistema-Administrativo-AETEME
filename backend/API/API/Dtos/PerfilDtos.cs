@@ -3,11 +3,9 @@ using System.ComponentModel.DataAnnotations;
 namespace API.Dtos;
 
 /// <summary>
-/// Cuenta actual del usuario autenticado tal como la muestra la pantalla de Mi Perfil
-/// (RF-SU-01.02.03 y RF-SU-01.02.04). El estado de verificación y la fecha de creación son
-/// visibles para el propio usuario; el resto de los atributos de persistencia no se exponen.
+/// Clase DTO con los datos necesarios para mostrar en la pagina Mi Perfil
 /// </summary>
-public sealed class PerfilResponse
+public sealed class PerfilDTO
 {
     public required int IdUsuario { get; init; }
 
@@ -22,6 +20,9 @@ public sealed class PerfilResponse
     public required DateTime FechaCreacion { get; init; }
 }
 
+/// <summary>
+/// Clase DTO que tiene los datos de la solicitud de actualizacion de datos del usuario
+/// </summary>
 public sealed class ActualizarPerfilRequest
 {
     [Required(ErrorMessage = "El nombre completo es obligatorio.")]
@@ -38,6 +39,9 @@ public sealed class ActualizarPerfilRequest
     public string ContrasenaActual { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Clase DTO que tiene los datos necesarios para hacer el cambio de la contraseña
+/// </summary>
 public sealed class CambiarContrasenaRequest
 {
     [Required(ErrorMessage = "La contraseña actual es obligatoria.")]
@@ -47,6 +51,9 @@ public sealed class CambiarContrasenaRequest
     public string NuevaContrasena { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Clase DTO que tiene los necesario para hacer un cambio de contraseña
+/// </summary>
 public sealed class DarDeBajaRequest
 {
     [Required(ErrorMessage = "La contraseña es obligatoria.")]

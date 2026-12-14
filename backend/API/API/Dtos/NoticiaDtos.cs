@@ -34,7 +34,9 @@ public sealed class NoticiaRequest
     public string? RutaImagenDestacada { get; set; }
 }
 
-/// <summary>Parámetros de consulta de GET /api/noticias (listado administrativo).</summary>
+/// <summary>
+/// Objeto DTO con los datos del filtro para las noticias
+/// </summary>
 public sealed class NoticiaFiltroRequest
 {
     /// <summary>Texto a buscar en el título y en el contenido (no distingue mayúsculas).</summary>
@@ -83,7 +85,9 @@ public sealed class NoticiaPublicaFiltroRequest
     public int PorPagina { get; set; } = 9;
 }
 
-/// <summary>Detalle completo de una noticia (administración).</summary>
+/// <summary>
+/// Objeto DTO que tiene toda la informacion necesaria que debe tener una noticia
+/// </summary>
 public sealed class NoticiaResponse
 {
     public required int IdNoticia { get; init; }
@@ -98,7 +102,9 @@ public sealed class NoticiaResponse
     public DateTime? FechaModificacion { get; init; }
 }
 
-/// <summary>Fila del listado administrativo: lleva un extracto en lugar del contenido completo.</summary>
+/// <summary>
+/// El objeto DTO para mostrar la noticia listada en la pagina, esta lleva un extracto en vez del cuerpo del contenido completo
+/// </summary>
 public sealed class NoticiaListadoResponse
 {
     public required int IdNoticia { get; init; }

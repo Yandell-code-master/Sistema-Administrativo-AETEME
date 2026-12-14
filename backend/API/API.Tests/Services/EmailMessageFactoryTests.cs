@@ -1,4 +1,4 @@
-using API.Services.Email;
+using API.Util;
 
 namespace API.Tests.Services;
 

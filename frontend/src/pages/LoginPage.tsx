@@ -27,6 +27,7 @@ export default function LoginPage() {
   const [alertType, setAlertType] = useState<DynamicAlertType | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Esto funcion para redigir al usuario a donde el queria ir antes de que lo devolvieran a login por falta de inicio de sesion
   const destino = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
   if (estado === 'autenticado') {

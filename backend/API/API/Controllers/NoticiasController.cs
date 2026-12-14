@@ -2,20 +2,32 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using API.Dtos;
 using API.Services;
+using API.Util;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using API.enums;
+using API.TipoRespuestas.RespuestasNoticias;
 
 namespace API.Controllers;
 
 /// <summary>
-/// Administración de noticias (Administrador y SuperAdministrador). Cubre RF-SN-01.01.01 a RF-SN-01.01.04.
+/// Contoller que recibe las peticiones para la dministracion de las noticias
 /// </summary>
+/// <param name="imagenService">El objeto que se encarga de la administracion de las imagenes: guardar, leer y validar</param>
+/// <param name="noticiaService">El objeto encargado de toda la logica de negocio para la administracion de las noticias</param>
+/// <param name="pdfService">El objeto encargado de crear pdf</param>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
 public sealed class NoticiasController(
     NoticiaService noticiaService, ImagenService imagenService, NoticiaPdfService pdfService) : ControllerBase
 {
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="filtro">Los filtros aplicados</param>
+    /// <returns>Respuesta HTTP Ok con las noticias</returns>
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery] NoticiaFiltroRequest filtro, CancellationToken cancellationToken)
@@ -143,6 +155,11 @@ public sealed class NoticiasController(
         return Ok(new ImagenResponse { Ruta = ruta });
     }
 
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="resultado"></param>
+    /// <returns></returns>
     private IActionResult RespuestaDeError(ResultadoNoticia resultado)
     {
         switch (resultado.Tipo)

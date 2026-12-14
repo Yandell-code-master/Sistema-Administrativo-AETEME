@@ -5,27 +5,38 @@ using API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using API.enums;
+using API.Util;
+using API.TipoRespuestas.RespuestasAutenticacion;
+using API.Models;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Clase que recibe las peticiones relacionadas con la autenticación.
+/// </summary>
+/// <param name="authService">Servicio que contiene la lógica de negocio relacionada con la autenticación.</param>
+/// <param name="registroService">Servicio que contiene la lógica de negocio relacionada con el registro de usuarios.</param>
+/// <param name="environment">Informacion sobre el entorno de ejecucion.</param>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class AuthController(
     AuthService authService,
     RegistroService registroService,
-    IHostEnvironment environment) : ControllerBase
-{
-    private const string RefreshCookieName = "aeteme_refresh";
-    private const string AccessCookieName = "aeteme_access";
-    private static readonly TimeSpan RefreshCookieLifetime = TokenService.RefreshTokenSlidingLifetime;
-    private static readonly TimeSpan AccessCookieLifetime = TokenService.AccessTokenLifetime;
-
-    [EnableRateLimiting("auth")]
+    CookieManager cookieManager) : ControllerBase
+{    
+    /// <summary>
+    /// Autentica a un usuario, si las credenciales son correctas. Pasa por medio de cookies un acces token y un refresh token y por el cuerpo de la respueta pasa al usuario.
+    /// </summary>
+    /// <param name="request">Los datos de inicio de sesión, los cuales se obtienen del cuerpo de la solicitud gracias al atributo [FromBody].</param>
+    /// <param name="cancellationToken">El token de cancelación, sirve para que se cancele el codigo si es que ya no tiene sentido seguir..</param>
+    /// <returns>Una respuesta HTTP con los datos del usuario que inicia sesion</returns>
+    [EnableRateLimiting("auth")] // Limita la cantidad de intentos con la politica auth
     [HttpPost("login")]
     public async Task<IActionResult> IniciarSesion(
         [FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
-        var resultado = await authService.IniciarSesionAsync(request, cancellationToken);
+        AuthResultado resultado = await authService.IniciarSesionAsync(request, cancellationToken);
         if (resultado.Tipo == AuthResultadoTipo.CorreoNoVerificado)
         {
             return StatusCode(StatusCodes.Status403Forbidden,
@@ -37,201 +48,89 @@ public sealed class AuthController(
             return Unauthorized(new { mensaje = "Correo o contraseña incorrectos." });
         }
 
-        AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken);
-        return Ok(resultado.Datos.Response);
+        cookieManager.AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken, Response);
+        return Ok( new { resultado.Datos.usuario, resultado.Datos.ExpiresIn } );
     }
 
+    /// <summary>
+    /// Renueva la sesion
+    /// </summary>
+    /// <returns>Una respuesta con los datos del usuario que se acaba de renovar con el y ademas los nuevo tokens tanto el access como el refresh van por cookies </returns>
     [EnableRateLimiting("auth-renovacion")]
     [HttpPost("renovar")]
     public async Task<IActionResult> RenovarSesion(CancellationToken cancellationToken)
     {
-        var token = Request.Cookies[RefreshCookieName];
-        if (string.IsNullOrEmpty(token))
+        var refreshToken = Request.Cookies[CookieManager.RefreshCookieName];
+        if (string.IsNullOrEmpty(refreshToken))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        var resultado = await authService.RenovarAsync(token, cancellationToken);
+        var resultado = await authService.RenovarAsync(refreshToken, cancellationToken);
         if (resultado.Tipo == AuthResultadoTipo.CorreoNoVerificado)
         {
-            DeleteAuthCookies();
+            cookieManager.DeleteAuthCookies(Response);
             return StatusCode(StatusCodes.Status403Forbidden,
                 new { mensaje = "Debe verificar su correo antes de iniciar sesión." });
         }
 
         if (resultado.Tipo != AuthResultadoTipo.Exito || resultado.Datos is null)
         {
-            DeleteAuthCookies();
+            cookieManager.DeleteAuthCookies(Response);
             return Unauthorized(new { mensaje = "La sesión expiró. Inicie sesión nuevamente." });
         }
 
-        AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken);
-        return Ok(resultado.Datos.Response);
+        cookieManager.AppendAuthCookies(resultado.Datos.AccessToken, resultado.Datos.RefreshToken, Response);
+        return Ok(new {resultado.Datos.usuario, resultado.Datos.ExpiresIn});
     }
 
+
+    /// <summary>
+    /// Cierra la sesion del usuario
+    /// </summary>
+    /// <returns>Una respuesta sin contenido despues de haber cerrado la sesion</returns>
     [Authorize]
     [DisableRateLimiting]
     [HttpPost("cerrar")]
     public async Task<IActionResult> CerrarSesion(CancellationToken cancellationToken)
     {
-        var token = Request.Cookies[RefreshCookieName];
-        if (!string.IsNullOrEmpty(token))
+        var refreshToken = Request.Cookies[CookieManager.RefreshCookieName];
+        if (!string.IsNullOrEmpty(refreshToken))
         {
-            await authService.CerrarSesionAsync(token, cancellationToken);
+            await authService.CerrarSesionAsync(refreshToken, cancellationToken);
         }
 
-        DeleteAuthCookies();
+        cookieManager.DeleteAuthCookies(Response);
         return NoContent();
     }
 
+
+    /// <summary>
+    /// Nos da la infomracion de la sesion activa
+    /// </summary>
+    /// <returns>Un UsuarioDTO con la informacion del Usuario Activo</returns>
     [Authorize]
     [DisableRateLimiting]
     [HttpGet("yo")]
     public async Task<IActionResult> ObtenerUsuarioActual(CancellationToken cancellationToken)
     {
+        // Obtiene el identificador del usuario desde el JWT
         var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
                   ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        // Lo convierte en un int y lo guarda en idUsuario
         if (!int.TryParse(sub, out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        var usuario = await authService.ObtenerUsuarioActualAsync(idUsuario, cancellationToken);
+        UsuarioDTO? usuario = await authService.ObtenerUsuarioActualAsync(idUsuario, cancellationToken);
         if (usuario is null)
         {
-            DeleteAuthCookies();
+            cookieManager.DeleteAuthCookies(Response);
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
         return Ok(usuario);
     }
-
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpGet("perfil")]
-    public async Task<ActionResult<PerfilResponse>> ObtenerPerfil(CancellationToken cancellationToken)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var usuario = await authService.ObtenerPerfilAsync(idUsuario, cancellationToken);
-        if (usuario is null)
-        {
-            DeleteAuthCookies();
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        return Ok(usuario);
-    }
-
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpPut("perfil")]
-    public async Task<IActionResult> ActualizarPerfil(
-        [FromBody] ActualizarPerfilRequest request,
-        CancellationToken cancellationToken)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var resultado = await authService.ActualizarPerfilAsync(idUsuario, request, cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return NoContent();
-    }
-
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpPut("perfil/contrasena")]
-    public async Task<IActionResult> CambiarContrasena(
-        [FromBody] CambiarContrasenaRequest request,
-        CancellationToken cancellationToken)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var resultado = await authService.CambiarContrasenaAsync(
-            idUsuario, request, Request.Cookies[RefreshCookieName], cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return NoContent();
-    }
-
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpDelete("perfil")]
-    public async Task<IActionResult> DarDeBaja(
-        [FromBody] DarDeBajaRequest request,
-        CancellationToken cancellationToken)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var resultado = await authService.DarDeBajaPropiaAsync(idUsuario, request, cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return NoContent();
-    }
-
-    [AllowAnonymous]
-    [EnableRateLimiting("auth-verificacion")]
-    [HttpPost("verificar")]
-    public async Task<IActionResult> VerificarCorreo(
-        [FromBody] VerificarCorreoRequest request, CancellationToken cancellationToken)
-    {
-        var resultado = await registroService.VerificarCorreoAsync(request.Token, cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return Ok(new { mensaje = resultado.Mensaje });
-    }
-
-    private void AppendAuthCookies(string accessToken, string refreshToken)
-    {
-        Response.Cookies.Append(AccessCookieName, accessToken, BuildCookieOptions("/api", AccessCookieLifetime));
-        Response.Cookies.Append(RefreshCookieName, refreshToken, BuildCookieOptions("/api/auth", RefreshCookieLifetime));
-    }
-
-    private void DeleteAuthCookies()
-    {
-        Response.Cookies.Delete(AccessCookieName, BuildCookieOptions("/api", AccessCookieLifetime));
-        Response.Cookies.Delete(RefreshCookieName, BuildCookieOptions("/api/auth", RefreshCookieLifetime));
-    }
-
-    private CookieOptions BuildCookieOptions(string path, TimeSpan maxAge) => new()
-    {
-        HttpOnly = true,
-        Secure = environment.IsProduction(),
-        SameSite = SameSiteMode.Strict,
-        IsEssential = true,
-        Path = path,
-        MaxAge = maxAge
-    };
 }

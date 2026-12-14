@@ -1,10 +1,12 @@
+using API.Interfaces;
+using API.Options;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
-namespace API.Services.Email;
+namespace API.Util;
 
 public sealed class SmtpEmailSender(
     IOptions<EmailOptions> options,

@@ -1,4 +1,6 @@
-namespace API.Services.Email;
+using API.Util;
+
+namespace API.Interfaces;
 
 public interface IEmailSender
 {

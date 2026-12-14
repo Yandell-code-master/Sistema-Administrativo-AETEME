@@ -2,13 +2,15 @@ using System.Text;
 using API.Data;
 using API.Models;
 using API.Services;
-using API.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
+using API.Util;
+using API.Interfaces;
+using API.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +29,9 @@ builder.Services.AddScoped<NoticiaPdfService>();
 
 // Publica automáticamente las noticias programadas cuando llega su fecha.
 builder.Services.AddHostedService<PublicacionProgramadaWorker>();
+
+// Aqui configuramos en el contenedor de dependencias que cuando se pida un IOptions<EmailOptions> nos devuelva un objeto con todo lo que se encontro en las variables
+// de entorno en la seccion de "Email"
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<RegistroService>();
@@ -151,7 +156,7 @@ if (app.Environment.IsDevelopment())
 }
 
 // Imágenes subidas por el sistema (noticias, y más adelante logotipos). Bajo /api para que el proxy de Vite las alcance.
-var carpetaUploads = ImagenService.ObtenerCarpetaRaiz(app.Configuration, app.Environment.ContentRootPath);
+var carpetaUploads = ImagenService.ObtenerRutaCarpetaUploads(app.Configuration, app.Environment.ContentRootPath);
 Directory.CreateDirectory(carpetaUploads);
 app.UseStaticFiles(new StaticFileOptions
 {

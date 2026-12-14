@@ -1,9 +1,19 @@
 using System.Net;
 
-namespace API.Services.Email;
+namespace API.Util;
 
+/// <summary>
+/// Encargada de crear los mensajes de correo
+/// </summary>
 public static class EmailMessageFactory
 {
+    /// <summary>
+    /// Manda un correo de verificacion al email del usuario
+    /// </summary>
+    /// <param name="correoDestino">Correo que se desea verificar</param>
+    /// <param name="nombreCompleto">Nombre del usuario que se desea verificar</param>
+    /// <param name="enlaceVerificacion">La URL del endpoint de verificacion</param>
+    /// <returns>Objeto de EmailMessage con toda la informacion necesaria del email</returns>
     public static EmailMessage CrearCorreoVerificacion(
         string correoDestino,
         string nombreCompleto,
