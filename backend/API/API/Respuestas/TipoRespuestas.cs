@@ -7,7 +7,6 @@ namespace API.TipoRespuestas
 
     namespace RespuestasAutenticacion
     {
-
         /// <summary>
         /// Clase que encapsula los datos del resultado de una respuesta de autenticacion, ademas de los tokens generados.
         /// </summary>
