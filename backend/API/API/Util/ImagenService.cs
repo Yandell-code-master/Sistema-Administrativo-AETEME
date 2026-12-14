@@ -1,6 +1,4 @@
-using API.Util;
-
-namespace API.Services;
+namespace API.Util;
 
 /// <summary>
 /// Guarda las imágenes que suben los usuarios administrativos (PNG o JPG, máximo 2 MB) en una carpeta

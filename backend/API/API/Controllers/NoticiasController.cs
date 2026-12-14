@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using API.Dtos;
 using API.Services;
+using API.Util;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,13 +11,17 @@ namespace API.Controllers;
 /// <summary>
 /// Contoller que recibe las peticiones para la dministracion de las noticias
 /// </summary>
-/// <param name="imagenService"></param>
+/// <param name="imagenService">El objeto que se encarga de la administracion de las imagenes: guardar, leer y validar</param>
+/// <param name="noticiaService">El objeto encargado de toda la logica de negocio para la administracion de las noticias</param>
+/// <param name="pdfService">El objeto encargado de crear pdf</param>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
 public sealed class NoticiasController(
     NoticiaService noticiaService, ImagenService imagenService, NoticiaPdfService pdfService) : ControllerBase
 {
+
+
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery] NoticiaFiltroRequest filtro, CancellationToken cancellationToken)

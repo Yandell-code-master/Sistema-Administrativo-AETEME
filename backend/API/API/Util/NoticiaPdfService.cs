@@ -2,28 +2,32 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
-namespace API.Services;
+namespace API.Util;
 
 /// <summary>
-/// Genera el PDF de una noticia (RF-SN-01.01.05) con QuestPDF: categoría, título, fecha, imagen
-/// destacada y contenido. QuestPDF es gratuito bajo su licencia Community.
+/// Encargada de la generacin de PDF de las noticias
 /// </summary>
+/// <param name="imagenService">El objeto encargado de la administracion de las imagenes: guardar, leer y validar</param>
+/// <param name="logger">Objeto encargado de hacer registro de eventos</param>
 public sealed class NoticiaPdfService(ImagenService imagenService, ILogger<NoticiaPdfService> logger)
 {
-    private static readonly string[] Meses =
-    [
-        "enero", "febrero", "marzo", "abril", "mayo", "junio",
-        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
-    ];
-
-    // Costa Rica no tiene horario de verano: UTC-6 todo el año.
-    private static readonly TimeSpan DesfaseCostaRica = TimeSpan.FromHours(-6);
-
+    /// <summary>
+    /// Configuramos la licensia del QuestPDF a Community
+    /// </summary>
     static NoticiaPdfService()
     {
         QuestPDF.Settings.License = LicenseType.Community;
     }
-
+    
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="titulo">Titulo de la noticia</param>
+    /// <param name="cuerpo">Cuerpo de la noticia</param>
+    /// <param name="categoria">Categoria de la noticias</param>
+    /// <param name="fechaPublicacion">La fecha de publicacion de la noticia</param>
+    /// <param name="rutaImagen">La ruta de la imagen de la noticia</param>
+    /// <returns>Una Task con el contenido del documento en un array de bytes</returns>
     public async Task<byte[]> GenerarAsync(
         string titulo,
         string cuerpo,
@@ -32,10 +36,11 @@ public sealed class NoticiaPdfService(ImagenService imagenService, ILogger<Notic
         string? rutaImagen,
         CancellationToken cancellationToken = default)
     {
+        // Obtenemos lo bytes que contiene la imagen
         var imagen = rutaImagen is null
             ? null
             : await imagenService.LeerAsync(rutaImagen, ImagenService.CarpetaNoticias, cancellationToken);
-
+        
         try
         {
             return Construir(titulo, cuerpo, categoria, fechaPublicacion, imagen);
@@ -48,11 +53,21 @@ public sealed class NoticiaPdfService(ImagenService imagenService, ILogger<Notic
         }
     }
 
+    /// <summary>
+    /// Construimos el documento
+    /// </summary>
+    /// <param name="titulo">Titulo de la noticia</param>
+    /// <param name="cuerpo">Cuerpo de la noticia</param>
+    /// <param name="categoria">Categoria de la noticia</param>
+    /// <param name="fechaPublicacion">Fecha de publicacion de la noticia</param>
+    /// <param name="imagen">Imagen de la noticia</param>
+    /// <returns>Contenido del documento en array de bytes</returns>
     private static byte[] Construir(
         string titulo, string cuerpo, string categoria, DateTime? fechaPublicacion, byte[]? imagen)
     {
-        var fecha = fechaPublicacion is { } publicacion
-            ? FormatearFecha(publicacion)
+        
+        string fechaFormateada = fechaPublicacion is { } fechaPublicacionVerificada // Se verifica que la fecha de publicacion no sea null y se guarda en la nueva variable
+            ? FormateadorFecha.FormatearFecha(fechaPublicacionVerificada)
             : "Sin fecha de publicación";
 
         return Document.Create(documento =>
@@ -78,7 +93,7 @@ public sealed class NoticiaPdfService(ImagenService imagenService, ILogger<Notic
 
                     columna.Item().Text(titulo).FontSize(20).Bold();
 
-                    columna.Item().Text(fecha).FontSize(10).FontColor(Colors.Grey.Darken1);
+                    columna.Item().Text(fechaFormateada).FontSize(10).FontColor(Colors.Grey.Darken1);
 
                     if (imagen is not null)
                     {
@@ -100,10 +115,4 @@ public sealed class NoticiaPdfService(ImagenService imagenService, ILogger<Notic
         }).GeneratePdf();
     }
 
-    // Se escribe sin depender de la cultura del servidor (los contenedores pueden no traer es-CR).
-    private static string FormatearFecha(DateTime fechaUtc)
-    {
-        var local = fechaUtc.ToUniversalTime() + DesfaseCostaRica;
-        return $"{local.Day} de {Meses[local.Month - 1]} de {local.Year}";
-    }
 }

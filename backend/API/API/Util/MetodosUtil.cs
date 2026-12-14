@@ -2,10 +2,10 @@
 
 namespace API.Util
 {
-   
+
     public class MetodosUtil
     {
-        private const int Iterations = 100_000;
+        
 
         /// <summary>
         /// // Normaliza un correo electrónico eliminando espacios y convirtiéndolo a minúsculas.
@@ -24,5 +24,4 @@ namespace API.Util
             => CryptographicOperations.FixedTimeEquals(hashA, hashB);
 
     }
-
 }
