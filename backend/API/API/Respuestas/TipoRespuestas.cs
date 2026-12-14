@@ -29,5 +29,36 @@ namespace API.TipoRespuestas
         }
     }
 
-
+    namespace RespuestasUsuarios
+    {
+        /// <summary>
+        /// Clase que nos permite representar los diferentes resultados posibles cuando se hace un registro de un usuario.
+        /// </summary>
+        /// <param name="Ok">Si el resultaod fue correcto o no</param>
+        /// <param name="StatusCode">El status code</param>
+        /// <param name="Mensaje">Un mesaje para dar contexto</param>
+        /// <param name="Datos">Los datos del usuario si es que la respuesta lo requiere</param>
+        public sealed record RegistroResultado(bool Ok, int StatusCode, string? Mensaje, RegistroUsuarioResponse? Datos)
+        {
+            public static RegistroResultado Exito(RegistroUsuarioResponse datos) => new(true, StatusCodes.Status201Created, null, datos);
+            public static RegistroResultado Conflicto(string mensaje) => new(false, StatusCodes.Status409Conflict, mensaje, null);
+            public static RegistroResultado Validacion(string mensaje) => new(false, StatusCodes.Status400BadRequest, mensaje, null);
+        }
+        
+        /// <summary>
+        /// Clase que representa el resultado de una operacion especifica
+        /// </summary>
+        /// <param name="Ok">Si el resultado es correcto o no</param>
+        /// <param name="StatusCode">El codigo HTTP</param>
+        /// <param name="Mensaje">El mensaje de contexto</param>
+        public sealed record OperacionResultado(bool Ok, int StatusCode, string Mensaje)
+        {
+            public static OperacionResultado Exito(string mensaje) => new(true, StatusCodes.Status200OK, mensaje);
+            public static OperacionResultado Aceptado(string mensaje) => new(true, StatusCodes.Status202Accepted, mensaje);
+            public static OperacionResultado Eliminado(string mensaje) => new(true, StatusCodes.Status204NoContent, mensaje);
+            public static OperacionResultado NoEncontrado(string mensaje) => new(false, StatusCodes.Status404NotFound, mensaje);
+            public static OperacionResultado Conflicto(string mensaje) => new(false, StatusCodes.Status409Conflict, mensaje);
+            public static OperacionResultado Invalido(string mensaje) => new(false, StatusCodes.Status400BadRequest, mensaje);
+        }
+    }
 }

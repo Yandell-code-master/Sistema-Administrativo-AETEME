@@ -20,6 +20,9 @@ public sealed class RegistrarAdministradorRequest
     public string Contrasena { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Clase DTO que contiene el correo electronico a donde se desea hacer el reenvio de verificacion
+/// </summary>
 public sealed class ReenviarVerificacionRequest
 {
     [Required(ErrorMessage = "El correo es obligatorio.")]
@@ -37,6 +40,9 @@ public sealed class VerificarCorreoRequest
     public string TokenVerificacionCorreo { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Clase DTO que contiene todos los datos necesario que se pasan al navegador cuando se hace un registro
+/// </summary>
 public sealed class RegistroUsuarioResponse
 {
     public required int IdUsuario { get; init; }

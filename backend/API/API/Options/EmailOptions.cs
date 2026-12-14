@@ -1,4 +1,4 @@
-namespace API.Services.Email;
+namespace API.Options;
 
 /// <summary>
 /// Configuramos la forma en la que se debe mapear las opciones de EmailOption, de forma que el contenedor de dependencias nos lo puede armar de forma correcta

@@ -3,6 +3,7 @@ using API.Dtos;
 using API.Models;
 using Microsoft.EntityFrameworkCore;
 using API.Util;
+using API.TipoRespuestas.RespuestasUsuarios;
 
 namespace API.Services;
 
@@ -92,6 +93,7 @@ public sealed class UsuariosService(
     /// Elimina de forma logica la cuenta de un usuario 
     /// </summary>
     /// <param name="idUsuario">El ID del usuario que se quiere eliminar</param>
+    /// <returns>Un objeto OperacionResultado con el tipo de resultado que sucedio</returns>
     public async Task<OperacionResultado> DarDeBajaAsync(
         int idUsuario,
         int idUsuarioActor,
@@ -154,7 +156,7 @@ public sealed class UsuariosService(
         CancellationToken cancellationToken = default)
     {
         var nuevoNombre = request.NombreCompleto.Trim();
-        var nuevoCorreo = RegistroService.NormalizarCorreo(request.Correo);
+        var nuevoCorreo = MetodosUtil.NormalizarCorreo(request.Correo);
 
         // Encuentra al usuario en la base de datos
         var usuario = await db.Usuarios

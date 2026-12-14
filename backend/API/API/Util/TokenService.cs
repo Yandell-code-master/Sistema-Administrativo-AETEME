@@ -2,7 +2,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using API.Data;
 using API.Models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 namespace API.Util;
@@ -10,7 +12,11 @@ namespace API.Util;
 /// <summary>
 /// Encargada de emitir y validar tanto el Access Token como el Refresh Token
 /// </summary>
-public sealed class TokenService(IConfiguration configuration)
+/// <param name="db">Contexto de la base de datos</param>
+/// <param name="configuration">Objeto que me permite acceder a variables de entorno</param>
+public sealed class TokenService(
+    IConfiguration configuration,
+    AetemeDbContext db)
 {
     public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan RefreshTokenSlidingLifetime = TimeSpan.FromMinutes(30);
@@ -143,5 +149,23 @@ public sealed class TokenService(IConfiguration configuration)
             .TrimEnd('=');
         var hash = TokenService.Hash(token);
         return (token, hash, DateTime.UtcNow.AddHours(HorasExpiracionTokenVerificacionCorreo));
+    }
+
+    /// <summary>
+    /// Invalida todos los tokensde un usuario especifico, esto lo hace poniendole una fecha de uso
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario al que deseamos invalidarle los tokens</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task InvalidarTokensVerificacionCorreoActivosAsync(int idUsuario, CancellationToken cancellationToken)
+    {
+        var ahora = DateTime.UtcNow;
+        var activos = await db.TokensVerificacionCorreo
+            .Where(t => t.IdUsuario == idUsuario && t.FechaUso == null && t.FechaExpiracion > ahora)
+            .ToListAsync(cancellationToken);
+        foreach (var token in activos)
+        {
+            token.FechaUso = ahora;
+        }
     }
 }

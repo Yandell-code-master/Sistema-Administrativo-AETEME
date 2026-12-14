@@ -28,7 +28,7 @@ public sealed class AuthService(
     {
 
         // Buscamos al usario activo que posea el correo proporcionado
-        var correo = RegistroService.NormalizarCorreo(request.Correo);
+        var correo = MetodosUtil.NormalizarCorreo(request.Correo);
         var usuario = await db.Usuarios
             .SingleOrDefaultAsync(u => u.Correo == correo && u.Activo, cancellationToken);
 

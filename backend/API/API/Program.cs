@@ -2,7 +2,6 @@ using System.Text;
 using API.Data;
 using API.Models;
 using API.Services;
-using API.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +9,8 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 using API.Util;
+using API.Interfaces;
+using API.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -1,4 +1,4 @@
-using API.Services.Email;
+using API.Util;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 

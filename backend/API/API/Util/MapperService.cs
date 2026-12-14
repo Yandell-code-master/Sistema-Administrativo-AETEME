@@ -1,7 +1,7 @@
 ﻿using API.Dtos;
 using API.Models;
 
-namespace API.Services
+namespace API.Util
 {
     /// <summary>
     /// Se encarga de mapear clases a sus DTO correspondiente

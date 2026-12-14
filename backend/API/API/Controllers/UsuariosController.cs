@@ -46,9 +46,9 @@ public sealed class UsuariosController(
     /// </summary>
     /// <param name="id">El ID del usuario que vamos a eliminar</param>
     /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <returns>Si la eliminacion es correcta devuelve una respuesta HTTP sin contenido</returns>
     [Authorize(Roles = "SuperAdministrador")]
-    [HttpDelete("delete/{id:int}")]
+    [HttpDelete("{id:int}")]
     public async Task<IActionResult> DarDeBaja(int id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var idUsuarioActor))
@@ -66,11 +66,11 @@ public sealed class UsuariosController(
     }
 
     /// <summary>
-    /// 
+    /// Le permite hacer un registro de un usuario Administrador al Usuario SuperAdministrador
     /// </summary>
     /// <param name="request">La informacion necesario para hacer el registro</param>
     /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <returns>Devuelve una respuesta HTTP Created con los datos del usuario creado en el cuerpo</returns>
     [Authorize(Roles = "SuperAdministrador")]
     [EnableRateLimiting("registro")]
     [HttpPost]
@@ -92,6 +92,12 @@ public sealed class UsuariosController(
         return StatusCode(StatusCodes.Status201Created, resultado.Datos);
     }
 
+    /// <summary>
+    /// Reenvia el correo de verificacion para un usuario especifico
+    /// </summary>
+    /// <param name="request">Contiene el correo en donde se va a hacer el reenvio del correo</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns>Devuelve una respuesta HTTP dependiendo de como haya sido tratada la peticion</returns>
     [EnableRateLimiting("registro")]
     [HttpPost("reenviar-verificacion")]
     public async Task<IActionResult> ReenviarVerificacion(
@@ -110,9 +116,8 @@ public sealed class UsuariosController(
     /// <summary>
     /// Nos permite acutalizar la informacion del perfil de un usuario
     /// </summary>
-    /// <param name="request">La informacion nueva que el usuario quiere actualizar</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="request">La informacion nueva que el usuario quiere actualizar</param
+    /// <returns>Devuelve un respuesta HTTP sin contenido</returns>
     [Authorize] // El autorize sin el rol significa que solo puede usar el endpoint quien este autenticado
     [DisableRateLimiting]
     [HttpPut("perfil")]
@@ -152,7 +157,7 @@ public sealed class UsuariosController(
     /// Nos entregala informacion del perfil del usuario que esta iniciado en el momento de la peticion
     /// </summary>
     /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <returns>Devuelve una respuesta HTTP Ok con el perfilDTO en el cuerpo</returns>
     [Authorize]
     [DisableRateLimiting]
     [HttpGet("perfil")]
@@ -165,21 +170,20 @@ public sealed class UsuariosController(
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        PerfilDTO? usuario = await usuariosService.ObtenerPerfilAsync(idUsuario, cancellationToken);
-        if (usuario is null)
+        PerfilDTO? perfilDTO = await usuariosService.ObtenerPerfilAsync(idUsuario, cancellationToken);
+        if (perfilDTO is null)
         {
             cookieManager.DeleteAuthCookies(Response);
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
-        return Ok(usuario);
+        return Ok(perfilDTO);
     }
 
     /// <summary>
     /// Nos permite actualizar la contraseña del usuario
     /// </summary>
     /// <param name="request">La informacion con la contraseña nueva y la actual</param>
-    /// <param name="cancellationToken"></param>
     /// <returns>Una respuesta sin contenido en el caso de que se haya hecho el cambio adecuado</returns>
     [Authorize]
     [DisableRateLimiting]
@@ -210,9 +214,8 @@ public sealed class UsuariosController(
     /// <summary>
     /// Da de baja la cuenta del usuario que esta iniciado en el momento de la peticion
     /// </summary>
-    /// <param name="request">La contraseña actual para poder confimar la eliminacion de la cuenta</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="request">Contiene la contraseña actual para poder confirmar la eliminacion de la cuenta</param>
+    /// <returns>Devuelve una respuesta HTTP sin contenido si es que la eliminacion fue correcta</returns>
     [Authorize]
     [DisableRateLimiting]
     [HttpDelete("perfil")]

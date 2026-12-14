@@ -2,13 +2,13 @@ using API.Data;
 using API.Dtos;
 using API.Models;
 using API.Services;
-using API.Services.Email;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
 using API.Util;
+using API.Interfaces;
 
 namespace API.Tests.Services;
 

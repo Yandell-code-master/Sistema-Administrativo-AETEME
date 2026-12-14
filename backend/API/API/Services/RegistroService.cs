@@ -2,56 +2,43 @@ using System.Security.Cryptography;
 using API.Data;
 using API.Dtos;
 using API.Models;
-using API.Services.Email;
 using API.Util;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using API.TipoRespuestas.RespuestasUsuarios;
+using API.Interfaces;
+using API.Options;
 
 namespace API.Services;
 
-public sealed record RegistroResultado(bool Ok, int StatusCode, string? Mensaje, RegistroUsuarioResponse? Datos)
-{
-    public static RegistroResultado Exito(RegistroUsuarioResponse datos) => new(true, StatusCodes.Status201Created, null, datos);
-    public static RegistroResultado Conflicto(string mensaje) => new(false, StatusCodes.Status409Conflict, mensaje, null);
-    public static RegistroResultado Validacion(string mensaje) => new(false, StatusCodes.Status400BadRequest, mensaje, null);
-}
-
-public sealed record OperacionResultado(bool Ok, int StatusCode, string Mensaje)
-{
-    public static OperacionResultado Exito(string mensaje) => new(true, StatusCodes.Status200OK, mensaje);
-    public static OperacionResultado Aceptado(string mensaje) => new(true, StatusCodes.Status202Accepted, mensaje);
-    public static OperacionResultado Eliminado(string mensaje) => new(true, StatusCodes.Status204NoContent, mensaje);
-    public static OperacionResultado NoEncontrado(string mensaje) => new(false, StatusCodes.Status404NotFound, mensaje);
-    public static OperacionResultado Conflicto(string mensaje) => new(false, StatusCodes.Status409Conflict, mensaje);
-    public static OperacionResultado Invalido(string mensaje) => new(false, StatusCodes.Status400BadRequest, mensaje);
-}
-
 /// <summary>
-/// 
+/// Clase que contiene toda la logica para realizar el registro de los usuarios.
 /// </summary>
 /// <param name="db">Contexto de la base de datos</param>
 /// <param name="emailSender">Servicio de envio de correos electronicos</param>
 /// <param name="emailOptions">Es el objeto que ASP.NET inyecta con todas la configuraciones para el servicio de Email que vienen de variables de entornos</param>
 /// <param name="logger">Es un registrador de eventos</param>
+/// <param name="tokenService">Servicio que me permite adminstrar tokens</param>
 public sealed class RegistroService(
     AetemeDbContext db,
     IEmailSender emailSender,
     IOptions<EmailOptions> emailOptions,
-    ILogger<RegistroService> logger)
+    ILogger<RegistroService> logger,
+    TokenService tokenService)
 {
     /// <summary>
     /// Le permite al SuperAdministrador registrar un Usuario Administrador
     /// </summary>
     /// <param name="request">Toda la informacion necesaria para hacer un registro</param>
     /// <param name="idUsuarioActor">El ID del SuperAdministrador</param>
-    /// <returns></returns>
+    /// <returns>Un objeto de RegistroResultado con los datos del Usuario mapeados a un RegistroUsuarioResponse</returns>
     public async Task<RegistroResultado> RegistrarAdministradorAsync(
         RegistrarAdministradorRequest request,
         int idUsuarioActor,
         CancellationToken cancellationToken = default)
     {
         var nombre = request.NombreCompleto.Trim();
-        var correo = NormalizarCorreo(request.Correo);
+        var correo = MetodosUtil.NormalizarCorreo(request.Correo);
 
         if (string.IsNullOrWhiteSpace(nombre))
         {
@@ -85,6 +72,7 @@ public sealed class RegistroService(
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync(cancellationToken);
 
+        // Necesario el ID del SuperAdministrador para registrar en la auditoria
         db.RegistrosAuditoria.Add(new RegistroAuditoria
         {
             IdUsuario = idUsuarioActor,
@@ -107,12 +95,18 @@ public sealed class RegistroService(
         });
     }
 
+    /// <summary>
+    /// Reenvia el correo de verificion, solo en caso de que no este ya verificada
+    /// </summary>
+    /// <param name="correoRequest">Correo que deseamos verificar</param>
+    /// <param name="idUsuarioActor">ID del usuario SuperAdministrador</param>
+    /// <returns>Retorna un objeto OperacionResultado dependiendo de como se trato la peticion</returns>
     public async Task<OperacionResultado> ReenviarVerificacionAsync(
         string correoRequest,
         int idUsuarioActor,
         CancellationToken cancellationToken = default)
     {
-        var correo = NormalizarCorreo(correoRequest);
+        var correo = MetodosUtil.NormalizarCorreo(correoRequest);
         var usuario = await db.Usuarios.SingleOrDefaultAsync(
             u => u.Correo == correo && u.Activo,
             cancellationToken);
@@ -127,7 +121,7 @@ public sealed class RegistroService(
             return OperacionResultado.Conflicto("La cuenta ya está verificada.");
         }
 
-        await InvalidarTokensActivosAsync(usuario.IdUsuario, cancellationToken);
+        await tokenService.InvalidarTokensVerificacionCorreoActivosAsync(usuario.IdUsuario, cancellationToken);
 
         db.RegistrosAuditoria.Add(new RegistroAuditoria
         {
@@ -207,24 +201,23 @@ public sealed class RegistroService(
     }
 
     /// <summary>
-    /// Hace el envio del correo de verificacion.
+    /// Hace el envio del correo de verificacion
     /// </summary>
     /// <param name="usuario">El usuario al que ser desea verificar</param>
-    /// <param name="cancellationToken"></param>
     /// <returns>Verdadero si logra enviar el correo, falso de lo contrario</returns>
     public async Task<bool> EmitirYEnviarVerificacionAsync(Usuario usuario, CancellationToken cancellationToken = default)
     {
-        var (tokenPlano, tokenHash, expiracion) = TokenService.GenerarTokenVerificacionCorreo();
+        var (tokenVerificacionCorreoString, tokenVerificacionCorreoHash, expiracion) = TokenService.GenerarTokenVerificacionCorreo();
         db.TokensVerificacionCorreo.Add(new TokenVerificacionCorreo
         {
             IdUsuario = usuario.IdUsuario,
-            TokenHash = tokenHash,
+            TokenHash = tokenVerificacionCorreoHash,
             FechaExpiracion = expiracion
         });
         await db.SaveChangesAsync(cancellationToken);
 
         var baseUrl = emailOptions.Value.VerificacionUrlBase.TrimEnd('/');
-        var enlace = $"{baseUrl}?token={Uri.EscapeDataString(tokenPlano)}";
+        var enlace = $"{baseUrl}?token={Uri.EscapeDataString(tokenVerificacionCorreoString)}";
         var mensaje = EmailMessageFactory.CrearCorreoVerificacion(usuario.Correo, usuario.NombreCompleto, enlace);
 
         try
@@ -238,23 +231,4 @@ public sealed class RegistroService(
             return false;
         }
     }
-
-    private async Task InvalidarTokensActivosAsync(int idUsuario, CancellationToken cancellationToken)
-    {
-        var ahora = DateTime.UtcNow;
-        var activos = await db.TokensVerificacionCorreo
-            .Where(t => t.IdUsuario == idUsuario && t.FechaUso == null && t.FechaExpiracion > ahora)
-            .ToListAsync(cancellationToken);
-        foreach (var token in activos)
-        {
-            token.FechaUso = ahora;
-        }
-    }
-
-    /// <summary>
-    /// // Normaliza un correo electrónico eliminando espacios y convirtiéndolo a minúsculas.
-    /// </summary>
-    /// <param name="correo">El correo electronico que se desea normalizar</param>
-    /// <returns>El correo electrónico normalizado</returns>
-    public static string NormalizarCorreo(string correo) => correo.Trim().ToLowerInvariant();
 }
