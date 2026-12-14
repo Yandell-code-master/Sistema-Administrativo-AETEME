@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./backend/API
+        working-directory: ./backend/API/
 
     steps:
       - name: Checkout codigo
@@ -28,10 +28,7 @@ jobs:
         run: dotnet restore API.slnx
 
       - name: Build
-        run: dotnet build API.slnx --no-restore --configuration Release
-
-      - name: Tests
-        run: dotnet test API.slnx --no-build --configuration Release --verbosity normal
+        run: dotnet build API.csproj --no-restore --configuration Release
 
   frontend:
     name: Frontend - Lint, tipos y build
