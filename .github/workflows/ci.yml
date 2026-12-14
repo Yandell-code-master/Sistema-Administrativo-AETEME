@@ -25,7 +25,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restaurar dependencias
-        run: dotnet restore API.slnx
+        run: dotnet restore API.csproj
 
       - name: Build
         run: dotnet build API.csproj --no-restore --configuration Release
