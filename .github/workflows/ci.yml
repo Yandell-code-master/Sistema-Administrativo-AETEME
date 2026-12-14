@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./backend/API/
+        working-directory: ./backend/API/API/
 
     steps:
       - name: Checkout codigo
