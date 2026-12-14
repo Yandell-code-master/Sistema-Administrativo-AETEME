@@ -140,29 +140,33 @@ public sealed class RegistroService(
 
         return OperacionResultado.Aceptado("Se envió un nuevo enlace de verificación.");
     }
-
+    /// <summary>
+    /// Permite verificar el correo de un usuario
+    /// </summary>
+    /// <param name="tokenVerficacionCorreo">El token de verificacion</param>
+    /// <returns>Objeto OpearcionRresultado con la informacion del resultado de la peticion</returns>
     public async Task<OperacionResultado> VerificarCorreoAsync(
-        string token,
+        string tokenVerificacionCorreo,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(token))
+        if (string.IsNullOrWhiteSpace(tokenVerificacionCorreo))
         {
-            return OperacionResultado.Invalido("El enlace de verificación no es válido.");
+            return OperacionResultado.Invalido("El token de verificación no es válido.");
         }
 
         byte[] tokenHash;
         try
         {
-            tokenHash = TokenService.Hash(token);
+            tokenHash = TokenService.Hash(tokenVerificacionCorreo);
         }
         catch
         {
-            return OperacionResultado.Invalido("El enlace de verificación no es válido.");
+            return OperacionResultado.Invalido("El token de verificación no es válido.");
         }
 
         var registro = await db.TokensVerificacionCorreo
-            .Include(t => t.Usuario)
-            .SingleOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
+            .Include(t => t.Usuario) // El include es necesario por que por default EF core no hace los joins solo traeria los tokens con el usuario null
+            .SingleOrDefaultAsync(t => MetodosUtil.HashVerify(t.TokenHash, tokenHash), cancellationToken);
 
         if (registro is null)
         {

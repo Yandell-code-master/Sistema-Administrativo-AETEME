@@ -25,7 +25,6 @@ public static class PasswordHasher
         return (hash, salt);
     }
 
-
     /// <summary>
     /// Verifica la clave proporcionada contra el hash y el salt almacenados.
     /// </summary>

@@ -133,25 +133,4 @@ public sealed class AuthController(
 
         return Ok(usuario);
     }
-
-    /// <summary>
-    /// Verifica el correo electronico de un usuario
-    /// </summary>
-    /// <param name="request">La informacion necesaria para verificar el correo</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    [AllowAnonymous]
-    [EnableRateLimiting("auth-verificacion")]
-    [HttpPost("verificar")]
-    public async Task<IActionResult> VerificarCorreo(
-        [FromBody] VerificarCorreoRequest request, CancellationToken cancellationToken)
-    {
-        var resultado = await registroService.VerificarCorreoAsync(request.TokenVerificacionCorreo, cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return Ok(new { mensaje = resultado.Mensaje });
-    }
 }

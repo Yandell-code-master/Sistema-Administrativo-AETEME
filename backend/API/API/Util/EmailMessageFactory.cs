@@ -13,7 +13,7 @@ public static class EmailMessageFactory
     /// <param name="correoDestino">Correo que se desea verificar</param>
     /// <param name="nombreCompleto">Nombre del usuario que se desea verificar</param>
     /// <param name="enlaceVerificacion">La URL del endpoint de verificacion</param>
-    /// <returns></returns>
+    /// <returns>Objeto de EmailMessage con toda la informacion necesaria del email</returns>
     public static EmailMessage CrearCorreoVerificacion(
         string correoDestino,
         string nombreCompleto,
