@@ -39,6 +39,7 @@ const PATROCINADORES: PatrocinadorPublico[] = [
   },
 ];
 
+/** Patrocinadores visibles para el público (/patrocinadores-publico). */
 export default function PatrocinadoresPublicPage() {
   const [filtro, setFiltro] = useState<string>('Todos');
 

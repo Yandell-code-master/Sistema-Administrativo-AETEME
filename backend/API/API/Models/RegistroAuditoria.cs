@@ -1,5 +1,8 @@
 namespace API.Models;
 
+/// <summary>
+/// Entrada de la bitácora: quién hizo qué, en qué módulo y cuándo.
+/// </summary>
 public sealed class RegistroAuditoria
 {
     public long IdRegistroAuditoria { get; set; }

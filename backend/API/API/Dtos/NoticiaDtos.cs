@@ -151,6 +151,9 @@ public sealed class NoticiaPublicaResponse
     public string? RutaImagenDestacada { get; init; }
 }
 
+/// <summary>
+/// Respuesta al subir una imagen: la ruta que se envía al guardar la noticia.
+/// </summary>
 public sealed class ImagenResponse
 {
     public required string Ruta { get; init; }

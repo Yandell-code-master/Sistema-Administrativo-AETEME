@@ -3,6 +3,9 @@ using System.Runtime.CompilerServices;
 
 namespace API.Models;
 
+/// <summary>
+/// Noticia de la asociación. Se elimina de forma lógica con Activo = false.
+/// </summary>
 public sealed class Noticia
 {
     private const int ExtractoMax = 120;

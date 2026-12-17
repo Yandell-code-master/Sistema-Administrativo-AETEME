@@ -1,5 +1,8 @@
 namespace API.Models;
 
+/// <summary>
+/// Cuenta administrativa. La contraseña se guarda como hash con sal.
+/// </summary>
 public sealed class Usuario
 {
     public int IdUsuario { get; set; }

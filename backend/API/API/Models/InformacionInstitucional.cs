@@ -1,5 +1,8 @@
 namespace API.Models;
 
+/// <summary>
+/// Datos institucionales de la asociación que muestra el portal.
+/// </summary>
 public sealed class InformacionInstitucional
 {
     /// <summary>Registro único: siempre 1.</summary>

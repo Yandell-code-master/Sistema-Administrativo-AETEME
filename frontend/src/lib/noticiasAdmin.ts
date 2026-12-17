@@ -61,6 +61,7 @@ export interface FiltrosNoticiasApi {
   porPagina: number;
 }
 
+/** Error de la API con su código HTTP y los errores por campo. */
 export class ApiError extends Error {
   status: number;
   errores?: Record<string, string[]>;
@@ -109,6 +110,7 @@ function queryDeFiltros(filtros: FiltrosNoticiasApi): string {
   return params.toString();
 }
 
+/** GET /api/noticias con filtros y paginación. */
 export async function listarNoticias(
   filtros: FiltrosNoticiasApi,
 ): Promise<PaginaResponse<NoticiaListadoApi>> {
@@ -117,24 +119,28 @@ export async function listarNoticias(
   return (await response.json()) as PaginaResponse<NoticiaListadoApi>;
 }
 
+/** GET /api/noticias/resumen. */
 export async function obtenerResumenNoticias(): Promise<NoticiaResumenApi> {
   const response = await apiFetch('/api/noticias/resumen');
   if (!response.ok) return leerError(response, 'No se pudo cargar el resumen de noticias.');
   return (await response.json()) as NoticiaResumenApi;
 }
 
+/** GET /api/noticias/categorias. */
 export async function listarCategorias(): Promise<string[]> {
   const response = await apiFetch('/api/noticias/categorias');
   if (!response.ok) return leerError(response, 'No se pudieron cargar las categorías.');
   return (await response.json()) as string[];
 }
 
+/** GET /api/noticias/{id}. */
 export async function obtenerNoticia(id: number): Promise<NoticiaDetalleApi> {
   const response = await apiFetch(`/api/noticias/${id}`);
   if (!response.ok) return leerError(response, 'No se pudo cargar la noticia.');
   return (await response.json()) as NoticiaDetalleApi;
 }
 
+/** POST /api/noticias. */
 export async function crearNoticia(request: NoticiaGuardarRequest): Promise<NoticiaDetalleApi> {
   const response = await apiFetch('/api/noticias', {
     method: 'POST',
@@ -145,6 +151,7 @@ export async function crearNoticia(request: NoticiaGuardarRequest): Promise<Noti
   return (await response.json()) as NoticiaDetalleApi;
 }
 
+/** PUT /api/noticias/{id}. */
 export async function actualizarNoticia(
   id: number,
   request: NoticiaGuardarRequest,
@@ -158,6 +165,7 @@ export async function actualizarNoticia(
   return (await response.json()) as NoticiaDetalleApi;
 }
 
+/** DELETE /api/noticias/{id} (eliminación lógica). */
 export async function desactivarNoticia(id: number): Promise<void> {
   const response = await apiFetch(`/api/noticias/${id}`, { method: 'DELETE' });
   if (!response.ok) {
@@ -166,6 +174,7 @@ export async function desactivarNoticia(id: number): Promise<void> {
   }
 }
 
+/** POST /api/noticias/imagen; devuelve la ruta guardada. */
 export async function subirImagenNoticia(archivo: File): Promise<string> {
   const form = new FormData();
   form.append('archivo', archivo);
@@ -179,6 +188,7 @@ export async function subirImagenNoticia(archivo: File): Promise<string> {
   return data.ruta;
 }
 
+/** Normaliza la ruta de una imagen para usarla en <img>. */
 export function urlImagenNoticia(ruta: string | null | undefined): string | null {
   if (!ruta) return null;
   if (ruta.startsWith('http://') || ruta.startsWith('https://') || ruta.startsWith('data:')) {

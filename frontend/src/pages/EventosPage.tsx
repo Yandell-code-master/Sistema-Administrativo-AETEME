@@ -40,6 +40,7 @@ const EVENTOS_INICIALES = [
   },
 ];
 
+/** Gestión de eventos (/eventos). */
 export default function EventosPage() {
   const [eventos] = useState(EVENTOS_INICIALES);
   const [busqueda, setBusqueda] = useState('');

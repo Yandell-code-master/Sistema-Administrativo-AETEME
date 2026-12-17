@@ -7,6 +7,7 @@ import { leerMensajeError } from '../lib/api';
 
 type Estado = 'cargando' | 'exito' | 'error';
 
+/** Verifica el correo con el token del enlace (/verificar). */
 export default function VerificarCorreoPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token')?.trim() ?? '';

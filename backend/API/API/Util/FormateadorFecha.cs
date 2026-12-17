@@ -1,5 +1,8 @@
 ﻿namespace API.Util
 {
+    /// <summary>
+    /// Formatea fechas en español y en hora de Costa Rica.
+    /// </summary>
     public static class FormateadorFecha
     {
         // Costa Rica no tiene horario de verano: es UTC-6 todo el año.

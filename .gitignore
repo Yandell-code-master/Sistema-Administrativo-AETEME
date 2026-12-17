@@ -32,3 +32,8 @@ opencode.jsonc
 
 .postman
 postman
+
+# Documentacion que si se versiona (excepcion a **/*.md)
+!/README.md
+!/docs/**/*.md
+!/conveciones/*.md

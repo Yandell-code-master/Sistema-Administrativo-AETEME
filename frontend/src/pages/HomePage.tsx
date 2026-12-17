@@ -127,6 +127,7 @@ function partesCuentaRegresiva(ms: number) {
   ];
 }
 
+/** Portada del portal público (/). */
 export default function HomePage() {
   const ahora = useAhora();
   const { estado: estadoNoticias, noticias: ultimasNoticias, reintentar } = useUltimasNoticias();

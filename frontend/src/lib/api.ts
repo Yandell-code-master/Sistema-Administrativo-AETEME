@@ -39,6 +39,7 @@ function obtenerUrl(input: RequestInfo | URL): string {
 }
 
 
+/** fetch para la API: ante un 401 renueva la sesión una vez y repite la petición. */
 export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const response = await fetch(input, init);
 
@@ -60,6 +61,7 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
   return fetch(input, init);
 }
 
+/** Devuelve el campo "mensaje" de una respuesta de error, o null si no viene. */
 export async function leerMensajeError(response: Response): Promise<string | null> {
   try {
     const data = (await response.json()) as { mensaje?: unknown };

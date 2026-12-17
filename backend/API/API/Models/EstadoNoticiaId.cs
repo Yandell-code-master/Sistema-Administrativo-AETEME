@@ -10,6 +10,9 @@ public static class EstadoNoticiaId
     public const int Publicada = 3;
     public const int Archivada = 4;
 
+    /// <summary>
+    /// Todos los estados del catálogo con su ID.
+    /// </summary>
     public static readonly IReadOnlyList<(int Id, string Nombre)> Todos =
     [
         (Borrador, "Borrador"),
@@ -18,6 +21,9 @@ public static class EstadoNoticiaId
         (Archivada, "Archivada")
     ];
 
+    /// <summary>
+    /// Devuelve el nombre de un estado a partir de su ID.
+    /// </summary>
     public static string Nombre(int idEstado) =>
         Todos.FirstOrDefault(estado => estado.Id == idEstado).Nombre ?? "Desconocido";
 

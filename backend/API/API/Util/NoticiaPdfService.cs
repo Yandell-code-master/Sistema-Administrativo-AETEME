@@ -20,14 +20,15 @@ public sealed class NoticiaPdfService(ImagenService imagenService, ILogger<Notic
     }
     
     /// <summary>
-    /// 
+    /// Genera el PDF de una noticia (RF-SN-01.01.05). Si la imagen falla, el PDF se genera sin ella.
     /// </summary>
-    /// <param name="titulo">Titulo de la noticia</param>
-    /// <param name="cuerpo">Cuerpo de la noticia</param>
-    /// <param name="categoria">Categoria de la noticias</param>
-    /// <param name="fechaPublicacion">La fecha de publicacion de la noticia</param>
-    /// <param name="rutaImagen">La ruta de la imagen de la noticia</param>
-    /// <returns>Una Task con el contenido del documento en un array de bytes</returns>
+    /// <param name="titulo">Título</param>
+    /// <param name="cuerpo">Contenido</param>
+    /// <param name="categoria">Categoría</param>
+    /// <param name="fechaPublicacion">Fecha de publicación, o null si no tiene</param>
+    /// <param name="rutaImagen">Ruta de la imagen destacada, o null</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>El contenido del PDF</returns>
     public async Task<byte[]> GenerarAsync(
         string titulo,
         string cuerpo,

@@ -115,7 +115,7 @@ public sealed class UsuariosController(
     /// <summary>
     /// Nos permite acutalizar la informacion del perfil de un usuario
     /// </summary>
-    /// <param name="request">La informacion nueva que el usuario quiere actualizar</param
+    /// <param name="request">La informacion nueva que el usuario quiere actualizar</param>
     /// <returns>Devuelve un respuesta HTTP sin contenido</returns>
     [Authorize] // El autorize sin el rol significa que solo puede usar el endpoint quien este autenticado
     [DisableRateLimiting]

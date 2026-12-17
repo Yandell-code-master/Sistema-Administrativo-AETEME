@@ -19,7 +19,7 @@ public sealed class UsuariosService(
     TokenService tokenService)
 {
     /// <summary>
-    /// Nos da una lista de los usuarios menos el que hizo la peticion que es el SuperAdministador
+    /// Lista los usuarios activos, excepto el SuperAdministrador que hace la petición
     /// </summary>
     /// <param name="idUsuarioActor">El ID del usuario administrador, se usa para excluirlo de la lista</param>
     public async Task<IReadOnlyList<UsuarioListadoResponse>> ListarAsync(
@@ -40,10 +40,11 @@ public sealed class UsuariosService(
     }
 
     /// <summary>
-    /// Realiza la baja logica de una cuenta de administrador y sus refresh tokens
+    /// Baja lógica de la propia cuenta: la desactiva y revoca sus sesiones.
+    /// El SuperAdministrador no puede darse de baja.
     /// </summary>
-    /// <param name="request">La solicitud de dar de baja que viene con la contraseña actual del usuario</param>
-    /// <param name="idUsuario">El ID del usuairo al que se le desea cambiar la contraseña</param>
+    /// <param name="idUsuario">ID del usuario que se da de baja</param>
+    /// <param name="request">Contraseña actual para confirmar</param>
     public async Task<OperacionResultado> DarDeBajaPropiaAsync(
         int idUsuario,
         DarDeBajaRequest request,
@@ -135,10 +136,11 @@ public sealed class UsuariosService(
     }
 
     /// <summary>
-    // Actualizacion de los datos que se muestran en la pagina Mi Perfil
-    /// <param name="idUsuario">ID del usuario que se actualizara la informacion de Mi Perfil</param>
-    /// <param name="request">La informacion nueva a la que se desea actualizar</param>
+    /// Actualiza los datos de Mi Perfil. Exige la contraseña actual y, si cambia el correo,
+    /// pide verificarlo de nuevo.
     /// </summary>
+    /// <param name="idUsuario">ID del usuario que actualiza su perfil</param>
+    /// <param name="request">Los datos nuevos</param>
     public async Task<OperacionResultado> ActualizarPerfilAsync(
         int idUsuario,
         ActualizarPerfilRequest request,
@@ -221,10 +223,10 @@ public sealed class UsuariosService(
     }
 
     /// <summary>
-    /// Informacion de la pagina Mi Pefil
-    /// <param name="idUsuario">ID del usuario que queremos obtener la informacion para la pagina Mi Perfil</param>
-    /// <returns>El objeto de transporte de informacion mapeado desde el usuario el cual pasamos el ID</returns
+    /// Obtiene la información de la página Mi Perfil.
     /// </summary>
+    /// <param name="idUsuario">ID del usuario</param>
+    /// <returns>El perfil, o null si la cuenta no existe o está dada de baja</returns>
     public async Task<PerfilDTO?> ObtenerPerfilAsync(
         int idUsuario, CancellationToken cancellationToken = default)
     {

@@ -34,10 +34,11 @@ public sealed class NoticiaService(AetemeDbContext db)
 
     
     /// <summary>
-    /// 
+    /// Lista las noticias para el panel administrativo, filtradas y paginadas. Las más recientes van primero.
     /// </summary>
-    /// <param name="filtro">Todos los filtros aplicados en la busqueda de noticias</param>
-    /// <returns></returns>
+    /// <param name="filtro">Término de búsqueda, categoría, estado, rango de fechas y paginación</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>La página solicitada junto con los totales</returns>
     public async Task<PaginaResponse<NoticiaListadoResponse>> ListarAsync(
         NoticiaFiltroRequest filtro, CancellationToken cancellationToken = default)
     {
@@ -81,6 +82,11 @@ public sealed class NoticiaService(AetemeDbContext db)
         };
     }
 
+    /// <summary>
+    /// Cuenta las noticias por estado para las tarjetas del panel. Las desactivadas se cuentan aparte.
+    /// </summary>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>Totales por estado</returns>
     public async Task<NoticiaResumenResponse> ObtenerResumenAsync(CancellationToken cancellationToken = default)
     {
         var porEstado = await db.Noticias
@@ -106,6 +112,12 @@ public sealed class NoticiaService(AetemeDbContext db)
         };
     }
 
+    /// <summary>
+    /// Obtiene el detalle de una noticia en cualquier estado, para uso administrativo.
+    /// </summary>
+    /// <param name="id">ID de la noticia</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>La noticia, o null si no existe</returns>
     public async Task<NoticiaResponse?> ObtenerAsync(int id, CancellationToken cancellationToken = default)
     {
         var noticia = await ConsultaBase()
@@ -114,6 +126,13 @@ public sealed class NoticiaService(AetemeDbContext db)
         return noticia is null ? null : ADetalle(noticia, noticia.CategoriaNoticia.Nombre);
     }
 
+    /// <summary>
+    /// Valida y crea una noticia, y deja el registro en la bitácora dentro de la misma transacción.
+    /// </summary>
+    /// <param name="request">Datos de la noticia</param>
+    /// <param name="idUsuario">ID del usuario que la crea</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>La noticia creada o los errores de validación</returns>
     public async Task<ResultadoNoticia> CrearAsync(
         NoticiaRequest request, int idUsuario, CancellationToken cancellationToken = default)
     {
@@ -151,6 +170,14 @@ public sealed class NoticiaService(AetemeDbContext db)
         return ResultadoNoticia.Ok(ADetalle(noticia, datos.NombreCategoria));
     }
 
+    /// <summary>
+    /// Modifica una noticia existente. Las noticias desactivadas no se pueden modificar.
+    /// </summary>
+    /// <param name="id">ID de la noticia</param>
+    /// <param name="request">Datos nuevos</param>
+    /// <param name="idUsuario">ID del usuario que la modifica</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>El resultado: correcto, no encontrada, desactivada o con errores de validación</returns>
     public async Task<ResultadoNoticia> ActualizarAsync(
         int id, NoticiaRequest request, int idUsuario, CancellationToken cancellationToken = default)
     {
@@ -219,6 +246,12 @@ public sealed class NoticiaService(AetemeDbContext db)
 
     /* ---------- Portal público (RF-SN-01.01.06) ---------- */
 
+    /// <summary>
+    /// Lista las noticias del portal público (RF-SN-01.01.06), ordenadas por fecha de publicación.
+    /// </summary>
+    /// <param name="filtro">Término, categoría, rango de fechas y paginación</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>La página de noticias visibles</returns>
     public async Task<PaginaResponse<NoticiaPublicaListadoResponse>> ListarPublicasAsync(
         NoticiaPublicaFiltroRequest filtro, CancellationToken cancellationToken = default)
     {
@@ -250,6 +283,12 @@ public sealed class NoticiaService(AetemeDbContext db)
         };
     }
 
+    /// <summary>
+    /// Obtiene una noticia solo si es visible para el público.
+    /// </summary>
+    /// <param name="id">ID de la noticia</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>La noticia, o null si no existe o todavía no es pública</returns>
     public async Task<NoticiaPublicaResponse?> ObtenerPublicaAsync(int id, CancellationToken cancellationToken = default)
     {
         var noticia = await ConsultaPublica(DateTime.UtcNow)
@@ -279,7 +318,10 @@ public sealed class NoticiaService(AetemeDbContext db)
     private IQueryable<Noticia> ConsultaBase() =>
         db.Noticias.AsNoTracking().Include(n => n.CategoriaNoticia);
 
-    // Regla del portal público: solo noticias activas, en estado Publicada y con fecha ya cumplida.
+    /// <summary>
+    /// Regla del portal público: solo noticias activas, en estado Publicada y con fecha ya cumplida.
+    /// </summary>
+    /// <param name="ahora">Momento contra el que se compara la fecha de publicación (UTC)</param>
     private IQueryable<Noticia> ConsultaPublica(DateTime ahora) =>
         ConsultaBase()
             .Where(n => n.Activo && n.IdEstadoNoticia == EstadoNoticiaId.Publicada && n.FechaPublicacion <= ahora);
@@ -376,6 +418,9 @@ public sealed class NoticiaService(AetemeDbContext db)
 
     /* ---------- Validación y reglas ---------- */
 
+    /// <summary>
+    /// Datos de una solicitud que ya pasaron la validación.
+    /// </summary>
     private sealed record DatosValidados(
         string Titulo,
         string Cuerpo,
@@ -385,7 +430,14 @@ public sealed class NoticiaService(AetemeDbContext db)
         DateTime? FechaProgramada,
         string? RutaImagen);
 
-    // Mismas reglas que validarNoticia() del frontend (frontend/src/lib/noticias.ts).
+    /// <summary>
+    /// Aplica las mismas reglas que validarNoticia() del frontend (frontend/src/lib/noticias.ts).
+    /// </summary>
+    /// <param name="request">Datos recibidos</param>
+    /// <param name="ahora">Momento actual en UTC</param>
+    /// <param name="esCreacion">Indica si es una noticia nueva, que no puede nacer Archivada</param>
+    /// <param name="categorias">Catálogo de categorías</param>
+    /// <returns>Los datos normalizados, o null junto con los errores por campo</returns>
     private static (DatosValidados? Datos, Dictionary<string, string[]> Errores) Validar(
         NoticiaRequest request, DateTime ahora, bool esCreacion, IReadOnlyList<CategoriaNoticia> categorias)
     {
@@ -456,9 +508,14 @@ public sealed class NoticiaService(AetemeDbContext db)
             errores);
     }
 
-    /* Fecha de publicación según el estado (igual que resolverFechaPublicacion() del frontend):
-       Borrador no tiene fecha; Programada usa la fecha elegida; Publicada conserva su fecha anterior
-       si ya estaba cumplida o, si no, se publica en este momento; Archivada conserva la que tuviera. */
+    /// <summary>
+    /// Define la fecha de publicación según el estado (igual que resolverFechaPublicacion() del frontend):
+    /// Borrador no tiene fecha; Programada usa la elegida; Publicada conserva la anterior si ya estaba
+    /// cumplida o se publica en este momento; Archivada conserva la que tuviera.
+    /// </summary>
+    /// <param name="datos">Datos validados</param>
+    /// <param name="previa">La noticia antes del cambio, o null si es nueva</param>
+    /// <param name="ahora">Momento actual en UTC</param>
     private static DateTime? ResolverFechaPublicacion(DatosValidados datos, Noticia? previa, DateTime ahora)
     {
         switch (datos.IdEstado)
@@ -478,10 +535,15 @@ public sealed class NoticiaService(AetemeDbContext db)
         }
     }
 
-    // Npgsql solo acepta fechas UTC para columnas timestamptz.
+    /// <summary>
+    /// Convierte la fecha a UTC, porque Npgsql solo acepta fechas UTC en columnas timestamptz.
+    /// </summary>
     private static DateTime AUtc(DateTime fecha) =>
         fecha.Kind == DateTimeKind.Utc ? fecha : fecha.ToUniversalTime();
 
+    /// <summary>
+    /// Agrega un registro a la bitácora. No guarda: lo hace el método que lo llama.
+    /// </summary>
     private void RegistrarAuditoria(int idUsuario, string accion, DateTime fecha) =>
         db.RegistrosAuditoria.Add(new RegistroAuditoria
         {
@@ -492,6 +554,9 @@ public sealed class NoticiaService(AetemeDbContext db)
         });
 
 
+    /// <summary>
+    /// Convierte una noticia al DTO de detalle.
+    /// </summary>
     private static NoticiaResponse ADetalle(Noticia noticia, string nombreCategoria) => new()
     {
         IdNoticia = noticia.IdNoticia,
@@ -506,6 +571,9 @@ public sealed class NoticiaService(AetemeDbContext db)
         FechaModificacion = noticia.FechaModificacion
     };
 
+    /// <summary>
+    /// Convierte una noticia publicada al DTO del listado público.
+    /// </summary>
     private static NoticiaPublicaListadoResponse APublicaListado(Noticia noticia) => new()
     {
         IdNoticia = noticia.IdNoticia,

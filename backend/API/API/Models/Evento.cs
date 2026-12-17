@@ -1,5 +1,8 @@
 namespace API.Models;
 
+/// <summary>
+/// Evento de la asociación. Si es público se muestra en el portal.
+/// </summary>
 public sealed class Evento
 {
     public int IdEvento { get; set; }

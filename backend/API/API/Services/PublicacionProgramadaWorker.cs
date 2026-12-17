@@ -14,6 +14,10 @@ public sealed class PublicacionProgramadaWorker(
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// Revisa las noticias programadas al arrancar y luego una vez por minuto.
+    /// </summary>
+    /// <param name="stoppingToken">Se activa cuando la aplicación se apaga</param>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var temporizador = new PeriodicTimer(Intervalo);
@@ -32,6 +36,10 @@ public sealed class PublicacionProgramadaWorker(
         }
     }
 
+    /// <summary>
+    /// Pasa a Publicada las noticias programadas cuya fecha ya llegó. Un fallo se registra y no detiene el servicio.
+    /// </summary>
+    /// <param name="cancellationToken">Token de apagado</param>
     private async Task PublicarVencidasAsync(CancellationToken cancellationToken)
     {
         try

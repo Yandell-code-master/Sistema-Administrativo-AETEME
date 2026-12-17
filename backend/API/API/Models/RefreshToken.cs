@@ -1,5 +1,8 @@
 namespace API.Models;
 
+/// <summary>
+/// Token de refresco de una sesión. Se rota en cada renovación.
+/// </summary>
 public sealed class RefreshToken
 {
     public int IdRefreshToken { get; set; }

@@ -447,6 +447,7 @@ function NoticiaForm({ inicial, categorias }: NoticiaFormProps) {
   );
 }
 
+/** Alta y edición de una noticia (/noticias/nueva y /noticias/:id/editar). */
 export default function NoticiaFormPage() {
   const { id } = useParams<{ id: string }>();
   const esEdicion = id !== undefined;

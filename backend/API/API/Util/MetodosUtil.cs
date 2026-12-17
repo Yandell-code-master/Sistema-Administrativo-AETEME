@@ -1,6 +1,9 @@
 ﻿namespace API.Util
 {
 
+    /// <summary>
+    /// Utilidades compartidas.
+    /// </summary>
     public class MetodosUtil
     {
         /// <summary>

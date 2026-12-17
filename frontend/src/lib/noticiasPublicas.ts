@@ -40,6 +40,7 @@ export interface FiltroNoticiasPublicas {
   porPagina?: number;
 }
 
+/** GET /api/publico/noticias; no requiere sesión. */
 export async function obtenerNoticiasPublicas(
   filtro: FiltroNoticiasPublicas = {},
   signal?: AbortSignal,

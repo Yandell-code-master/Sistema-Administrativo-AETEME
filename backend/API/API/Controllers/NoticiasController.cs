@@ -22,10 +22,11 @@ public sealed class NoticiasController(
 {
 
     /// <summary>
-    /// 
+    /// Lista las noticias con filtros y paginación (GET /api/noticias).
     /// </summary>
     /// <param name="filtro">Los filtros aplicados</param>
-    /// <returns>Respuesta HTTP Ok con las noticias</returns>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>200 con la página de noticias</returns>
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery] NoticiaFiltroRequest filtro, CancellationToken cancellationToken)
@@ -34,6 +35,11 @@ public sealed class NoticiasController(
         return Ok(pagina);
     }
 
+    /// <summary>
+    /// Totales de noticias por estado (GET /api/noticias/resumen).
+    /// </summary>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>200 con el resumen</returns>
     [HttpGet("resumen")]
     public async Task<IActionResult> ObtenerResumen(CancellationToken cancellationToken)
     {
@@ -50,6 +56,12 @@ public sealed class NoticiasController(
         return Ok(categorias);
     }
 
+    /// <summary>
+    /// Detalle de una noticia (GET /api/noticias/{id}).
+    /// </summary>
+    /// <param name="id">ID de la noticia</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>200 con la noticia o 404</returns>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Obtener(int id, CancellationToken cancellationToken)
     {
@@ -62,6 +74,12 @@ public sealed class NoticiasController(
         return Ok(noticia);
     }
 
+    /// <summary>
+    /// Crea una noticia (POST /api/noticias).
+    /// </summary>
+    /// <param name="request">Datos de la noticia</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>201 con la noticia creada, o 400 con los errores</returns>
     [HttpPost]
     public async Task<IActionResult> Crear(
         [FromBody] NoticiaRequest request, CancellationToken cancellationToken)
@@ -81,6 +99,13 @@ public sealed class NoticiasController(
         return RespuestaDeError(resultado);
     }
 
+    /// <summary>
+    /// Modifica una noticia (PUT /api/noticias/{id}).
+    /// </summary>
+    /// <param name="id">ID de la noticia</param>
+    /// <param name="request">Datos nuevos</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>200, 400, 404 o 409 si está desactivada</returns>
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Actualizar(
         int id, [FromBody] NoticiaRequest request, CancellationToken cancellationToken)
@@ -154,10 +179,10 @@ public sealed class NoticiasController(
     }
 
     /// <summary>
-    /// 
+    /// Traduce un resultado fallido del servicio a su respuesta HTTP.
     /// </summary>
-    /// <param name="resultado"></param>
-    /// <returns></returns>
+    /// <param name="resultado">Resultado devuelto por NoticiaService</param>
+    /// <returns>404, 409 o 400 con los errores por campo</returns>
     private IActionResult RespuestaDeError(ResultadoNoticia resultado)
     {
         switch (resultado.Tipo)
