@@ -37,20 +37,24 @@ export const esEstadoNoticia = (valor: string): valor is EstadoNoticia =>
 export const esEstadoVisible = (valor: string): valor is EstadoVisible =>
   perteneceA(ESTADOS_VISIBLES, valor);
 
+/** Convierte el estado de la API al tipo de la interfaz; si no lo reconoce usa "borrador". */
 export function normalizarEstado(valor: string): EstadoNoticia {
   const v = valor.trim().toLowerCase();
   return esEstadoNoticia(v) ? v : 'borrador';
 }
 
+/** Estado que se muestra: una noticia inactiva siempre aparece como desactivada. */
 export function estadoVisibleDe(activo: boolean, estado: string): EstadoVisible {
   if (!activo) return 'desactivada';
   return normalizarEstado(estado);
 }
 
+/** Nombre del estado tal como lo espera la API. */
 export function estadoApiDe(estado: EstadoNoticia): string {
   return ETIQUETA_ESTADO[estado];
 }
 
+/** Valor del filtro de estado para la API; cadena vacía significa "todos". */
 export function estadoFiltroApi(estado: EstadoVisible | ''): string {
   if (!estado) return '';
   if (estado === 'desactivada') return 'Desactivada';
@@ -93,6 +97,7 @@ export interface NoticiaDetalle {
   fechaModificacion: string | null;
 }
 
+/** Convierte un elemento del listado de la API al modelo de la interfaz. */
 export function mapearListado(api: NoticiaListadoApi): NoticiaListado {
   return {
     id: api.idNoticia,
@@ -108,6 +113,7 @@ export function mapearListado(api: NoticiaListadoApi): NoticiaListado {
   };
 }
 
+/** Convierte el detalle de la API al modelo de la interfaz. */
 export function mapearDetalle(api: NoticiaDetalleApi): NoticiaDetalle {
   return {
     id: api.idNoticia,
@@ -161,6 +167,7 @@ export interface AvisoNoticias {
   icon: string;
 }
 
+/** Lee el aviso que otra pantalla dejó en el estado de la navegación. */
 export function leerAviso(state: unknown): AvisoNoticias | null {
   if (typeof state !== 'object' || state === null || !('aviso' in state)) return null;
   const { aviso } = state as { aviso?: unknown };
@@ -199,16 +206,19 @@ export const formatearFechaHora = (iso: string) => FORMATO_FECHA_HORA.format(new
 
 const dosDigitos = (n: number) => String(n).padStart(2, '0');
 
+/** Fecha ISO al formato de <input type="datetime-local">, en hora local. */
 export function aInputDatetime(iso: string): string {
   const fecha = new Date(iso);
   return `${fecha.getFullYear()}-${dosDigitos(fecha.getMonth() + 1)}-${dosDigitos(fecha.getDate())}T${dosDigitos(fecha.getHours())}:${dosDigitos(fecha.getMinutes())}`;
 }
 
+/** Valor de <input type="datetime-local"> a ISO en UTC, o null si no es válido. */
 export function desdeInputDatetime(valor: string): string | null {
   const fecha = new Date(valor);
   return Number.isNaN(fecha.getTime()) ? null : fecha.toISOString();
 }
 
+/** Resume el cuerpo en una sola línea de hasta "maximo" caracteres. */
 export function crearExtracto(cuerpo: string, maximo = 120): string {
   const plano = cuerpo.replace(/\s+/g, ' ').trim();
   return plano.length > maximo ? `${plano.slice(0, maximo).trimEnd()}…` : plano;
@@ -219,6 +229,7 @@ export const hayFiltrosActivos = (filtros: FiltrosNoticias) =>
 
 /* ---- Validación ---- */
 
+/** Valida el formulario con las mismas reglas que NoticiaService en el backend. */
 export function validarNoticia(datos: DatosNoticia, ahora: Date = new Date()): ErroresNoticia {
   const errores: ErroresNoticia = {};
 
@@ -245,6 +256,7 @@ export function validarNoticia(datos: DatosNoticia, ahora: Date = new Date()): E
   return errores;
 }
 
+/** Devuelve el motivo del rechazo de la imagen, o cadena vacía si sirve. */
 export function validarImagen(archivo: File): string {
   if (!IMAGEN_TIPOS.includes(archivo.type)) return 'La imagen debe ser PNG o JPG.';
   if (archivo.size > IMAGEN_MAX_BYTES) return 'La imagen no puede superar los 2 MB.';
@@ -253,6 +265,7 @@ export function validarImagen(archivo: File): string {
 
 /* ---- Form helpers ---- */
 
+/** Estado inicial del formulario, vacío o a partir de una noticia existente. */
 export function datosIniciales(noticia?: NoticiaDetalle): DatosNoticia {
   return {
     titulo: noticia?.titulo ?? '',
@@ -279,6 +292,7 @@ function extraerRutaServidor(url: string): string | null {
   }
 }
 
+/** Fecha de publicación según el estado elegido (igual que en el backend). */
 export function resolverFechaPublicacion(
   datos: DatosNoticia,
   previa: NoticiaDetalle | undefined,
@@ -300,6 +314,7 @@ export function resolverFechaPublicacion(
   }
 }
 
+/** Arma el cuerpo de POST/PUT; devuelve null si falta la categoría. */
 export function construirRequest(
   datos: DatosNoticia,
   previa?: NoticiaDetalle,
@@ -316,6 +331,7 @@ export function construirRequest(
   };
 }
 
+/** Texto de la fecha en la vista previa del formulario. */
 export function etiquetaFechaVista(
   estado: EstadoNoticia,
   fechaProgramada: string,

@@ -37,6 +37,7 @@ const EVENTOS_PUBLICOS = [
   },
 ];
 
+/** Eventos visibles para el público (/eventos-publico). */
 export default function EventosPublicPage() {
   const [filtroCategoria, setFiltroCategoria] = useState('Todas');
 

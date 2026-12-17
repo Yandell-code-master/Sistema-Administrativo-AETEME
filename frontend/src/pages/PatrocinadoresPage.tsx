@@ -36,6 +36,7 @@ const PATROCINADORES_INICIALES = [
   },
 ];
 
+/** Gestión de patrocinadores (/patrocinadores). */
 export default function PatrocinadoresPage() {
   const [patrocinadores] = useState(PATROCINADORES_INICIALES);
   const [busqueda, setBusqueda] = useState('');

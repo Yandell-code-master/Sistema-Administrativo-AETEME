@@ -18,6 +18,7 @@ interface LoginResponse {
   usuario: UsuarioSesion;
 }
 
+/** Inicio de sesión (/login). */
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();

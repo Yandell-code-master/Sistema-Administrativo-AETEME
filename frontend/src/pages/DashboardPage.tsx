@@ -69,6 +69,7 @@ function EstadoVacio({ icono, mensaje }: { icono: string; mensaje: string }) {
   );
 }
 
+/** Panel de inicio con las tarjetas de resumen (/dashboard). */
 export default function DashboardPage() {
   const { usuario } = useSesion();
   const puedeGestionarUsuarios = esSuperAdministrador(usuario?.rol);

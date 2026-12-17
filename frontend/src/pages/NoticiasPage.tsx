@@ -43,6 +43,7 @@ const TARJETAS_RESUMEN = [
   { clave: 'archivadas', etiqueta: 'Archivadas', icono: 'inventory_2', estado: 'archivada' },
 ] as const;
 
+/** Listado y administración de noticias (/noticias). */
 export default function NoticiasPage() {
   const navigate = useNavigate();
   const location = useLocation();

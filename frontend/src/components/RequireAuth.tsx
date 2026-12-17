@@ -8,6 +8,7 @@ interface RequireAuthProps {
   roles?: Rol[];
 }
 
+/** Protege una ruta: exige sesión y, opcionalmente, uno de los roles indicados. */
 export default function RequireAuth({ children, roles }: RequireAuthProps) {
   const { estado, usuario, reintentar } = useSesion();
   const location = useLocation();
