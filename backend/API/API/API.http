@@ -1,9 +1,5 @@
 ﻿@API_HostAddress = http://localhost:5070
 
-### Weather (scaffold original)
-GET {{API_HostAddress}}/weatherforecast
-Accept: application/json
-
 ### Login (guarda cookies HttpOnly: aeteme_access y aeteme_refresh)
 # @name login
 POST {{API_HostAddress}}/api/auth/login

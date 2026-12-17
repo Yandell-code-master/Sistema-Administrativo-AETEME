@@ -19,15 +19,6 @@ public sealed class LoginRequest
 }
 
 /// <summary>
-/// Clase que encapsula los datos de una respuesta de autenticacion, contiene el momento en donde se expirara y los datos del usuario.
-/// </summary>
-public sealed class AuthResponse
-{
-    public required int ExpiresIn { get; init; }
-    public required UsuarioDTO UsuarioDTO { get; init; }
-}
-
-/// <summary>
 /// Clase que encapsula los datos de un usuario que son necesarios para la respuesta que da la API.
 /// </summary>
 public sealed class UsuarioDTO
