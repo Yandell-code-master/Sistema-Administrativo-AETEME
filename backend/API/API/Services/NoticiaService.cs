@@ -19,11 +19,6 @@ public sealed class NoticiaService(AetemeDbContext db)
     private const int TituloMax = 200;
     private const int CuerpoMin = 20;
 
-    // Costa Rica no tiene horario de verano: es UTC-6 todo el año. Se usa para interpretar los
-    // filtros por fecha (AAAA-MM-DD) como días de Costa Rica y no como días UTC.
-    private static readonly TimeSpan DesfaseCostaRica = TimeSpan.FromHours(-6);
-
-    
 
     /* ---------- Categorías ---------- */
 
@@ -354,7 +349,7 @@ public sealed class NoticiaService(AetemeDbContext db)
         }
 
         var local = dia.ToDateTime(TimeOnly.MinValue);
-        return DateTime.SpecifyKind(local - DesfaseCostaRica, DateTimeKind.Utc);
+        return DateTime.SpecifyKind(local - FormateadorFecha.DesfaseCostaRica, DateTimeKind.Utc);
     }
 
     /// <summary>

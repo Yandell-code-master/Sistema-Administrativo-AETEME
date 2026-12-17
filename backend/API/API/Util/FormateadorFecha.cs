@@ -1,8 +1,9 @@
 ﻿namespace API.Util
 {
-    public class FormateadorFecha
+    public static class FormateadorFecha
     {
-        private static readonly TimeSpan DesfaseCostaRica = TimeSpan.FromHours(-6);
+        // Costa Rica no tiene horario de verano: es UTC-6 todo el año.
+        public static readonly TimeSpan DesfaseCostaRica = TimeSpan.FromHours(-6);
         private static readonly string[] Meses =
         [
             "enero", "febrero", "marzo", "abril", "mayo", "junio",
