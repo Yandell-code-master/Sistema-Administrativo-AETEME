@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using API.Dtos;
 using API.Services;
 using API.Util;
@@ -68,7 +66,7 @@ public sealed class NoticiasController(
     public async Task<IActionResult> Crear(
         [FromBody] NoticiaRequest request, CancellationToken cancellationToken)
     {
-        if (!TryObtenerIdUsuario(out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No se pudo identificar al usuario." });
         }
@@ -87,7 +85,7 @@ public sealed class NoticiasController(
     public async Task<IActionResult> Actualizar(
         int id, [FromBody] NoticiaRequest request, CancellationToken cancellationToken)
     {
-        if (!TryObtenerIdUsuario(out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No se pudo identificar al usuario." });
         }
@@ -105,7 +103,7 @@ public sealed class NoticiasController(
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Desactivar(int id, CancellationToken cancellationToken)
     {
-        if (!TryObtenerIdUsuario(out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No se pudo identificar al usuario." });
         }
@@ -176,14 +174,5 @@ public sealed class NoticiasController(
                     Status = StatusCodes.Status400BadRequest
                 });
         }
-    }
-
-    // El claim "sub" del JWT puede llegar como NameIdentifier (mapeo por defecto de ASP.NET Core) o como "sub".
-    private bool TryObtenerIdUsuario(out int idUsuario)
-    {
-        var valor = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return int.TryParse(valor, out idUsuario);
     }
 }
