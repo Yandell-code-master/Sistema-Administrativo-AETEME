@@ -98,7 +98,6 @@ builder.Services.AddRateLimiter(options =>
             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
             QueueLimit = 0
         }));
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = async (context, cancellationToken) =>
     {
         context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
@@ -116,37 +115,20 @@ builder.Services.AddRateLimiter(options =>
             cancellationToken);
     };
 
-    options.AddFixedWindowLimiter("auth", limiter =>
-    {
-        limiter.PermitLimit = 10;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        limiter.QueueLimit = 0;
-    });
+    // Límites por minuto de cada política, sin cola: lo que sobra se rechaza de inmediato.
+    AgregarLimitePorMinuto("auth", 10);
+    AgregarLimitePorMinuto("auth-renovacion", 60);
+    AgregarLimitePorMinuto("registro", 10);
+    AgregarLimitePorMinuto("auth-verificacion", 10);
 
-    options.AddFixedWindowLimiter("auth-renovacion", limiter =>
-    {
-        limiter.PermitLimit = 60;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        limiter.QueueLimit = 0;
-    });
-
-    options.AddFixedWindowLimiter("registro", limiter =>
-    {
-        limiter.PermitLimit = 10;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        limiter.QueueLimit = 0;
-    });
-
-    options.AddFixedWindowLimiter("auth-verificacion", limiter =>
-    {
-        limiter.PermitLimit = 10;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        limiter.QueueLimit = 0;
-    });
+    void AgregarLimitePorMinuto(string politica, int peticiones) =>
+        options.AddFixedWindowLimiter(politica, limiter =>
+        {
+            limiter.PermitLimit = peticiones;
+            limiter.Window = TimeSpan.FromMinutes(1);
+            limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            limiter.QueueLimit = 0;
+        });
 });
 
 var app = builder.Build();
