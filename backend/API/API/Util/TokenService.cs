@@ -168,4 +168,24 @@ public sealed class TokenService(
             token.FechaUso = ahora;
         }
     }
+
+    /// <summary>
+    /// Revoca los refresh tokens activos de un usuario. No guarda los cambios: el llamador decide cuándo hacerlo.
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario al que se le cierran las sesiones</param>
+    /// <param name="hashAConservar">Hash del refresh token que no se debe revocar (la sesión actual), o null para revocar todos</param>
+    public async Task RevocarRefreshTokensAsync(
+        int idUsuario, CancellationToken cancellationToken, byte[]? hashAConservar = null)
+    {
+        var consulta = db.RefreshTokens.Where(t => t.IdUsuario == idUsuario && !t.Revocado);
+        if (hashAConservar is not null)
+        {
+            consulta = consulta.Where(t => t.TokenHash != hashAConservar);
+        }
+
+        foreach (var token in await consulta.ToListAsync(cancellationToken))
+        {
+            token.Revocado = true;
+        }
+    }
 }

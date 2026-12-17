@@ -70,14 +70,8 @@ public sealed class UsuariosService(
 
         usuario.Activo = false;
 
-        // Quita los refresh tokens que tengas
-        var tokensActivos = await db.RefreshTokens
-            .Where(t => t.IdUsuario == idUsuario && !t.Revocado)
-            .ToListAsync(cancellationToken);
-        foreach (var token in tokensActivos)
-        {
-            token.Revocado = true;
-        }
+        // La cuenta dada de baja no debe poder renovar la sesión que tuviera abierta.
+        await tokenService.RevocarRefreshTokensAsync(idUsuario, cancellationToken);
 
         db.RegistrosAuditoria.Add(new RegistroAuditoria
         {
@@ -126,14 +120,7 @@ public sealed class UsuariosService(
         usuario.Activo = false;
 
         // La cuenta dada de baja no debe poder renovar la sesión que tuviera abierta.
-        var tokensActivos = await db.RefreshTokens
-            .Where(t => t.IdUsuario == idUsuario && !t.Revocado)
-            .ToListAsync(cancellationToken);
-
-        foreach (var token in tokensActivos)
-        {
-            token.Revocado = true;
-        }
+        await tokenService.RevocarRefreshTokensAsync(idUsuario, cancellationToken);
 
         db.RegistrosAuditoria.Add(new RegistroAuditoria
         {
@@ -293,13 +280,7 @@ public sealed class UsuariosService(
         }
 
         var tokenHashActual = TokenService.Hash(refreshTokenActual);
-        var sesionesActivas = await db.RefreshTokens
-            .Where(t => t.IdUsuario == idUsuario && !t.Revocado && t.TokenHash != tokenHashActual)
-            .ToListAsync(cancellationToken);
-        foreach (var sesion in sesionesActivas)
-        {
-            sesion.Revocado = true;
-        }
+        await tokenService.RevocarRefreshTokensAsync(idUsuario, cancellationToken, tokenHashActual);
 
         await db.SaveChangesAsync(cancellationToken);
 

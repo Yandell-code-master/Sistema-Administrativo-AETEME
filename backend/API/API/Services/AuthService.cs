@@ -81,7 +81,8 @@ public sealed class AuthService(
         
         if (registro.Revocado || registro.FechaExpiracion <= DateTime.UtcNow)
         {
-            await RevocarFamiliaAsync(registro.IdUsuario, cancellationToken);
+            await tokenService.RevocarRefreshTokensAsync(registro.IdUsuario, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
             return AuthResultado.CredencialesInvalidas();
         }
 
@@ -132,26 +133,6 @@ public sealed class AuthService(
         }
 
         objetoTokenCoincidente.Revocado = true;
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Revocamos todos los tokens que el usuario tenga relacionados.
-    /// </summary>
-    /// <param name="idUsuario">El usuario al que queremos revocarle los refresh tokens</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    private async Task RevocarFamiliaAsync(int idUsuario, CancellationToken cancellationToken)
-    {
-        var tokens = await db.RefreshTokens
-            .Where(t => t.IdUsuario == idUsuario && !t.Revocado)
-            .ToListAsync(cancellationToken);
-
-        foreach (var token in tokens)
-        {
-            token.Revocado = true;
-        }
-
         await db.SaveChangesAsync(cancellationToken);
     }
 
