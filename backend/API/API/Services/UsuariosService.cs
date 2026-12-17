@@ -12,9 +12,11 @@ namespace API.Services;
 /// </summary>
 /// <param name="db">El contexto de la base de datos</param>
 /// <param name="registroService">Objeto con la logica de negocio de registro</param>
+/// <param name="tokenService">Objeto que administra los tokens</param>
 public sealed class UsuariosService(
     AetemeDbContext db,
-    RegistroService registroService)
+    RegistroService registroService,
+    TokenService tokenService)
 {
     /// <summary>
     /// Nos da una lista de los usuarios menos el que hizo la peticion que es el SuperAdministador
@@ -170,7 +172,7 @@ public sealed class UsuariosService(
         // Se verifica que la contraseña sea la correcta antes de proceder a cambiar los datos
         if (!PasswordHasher.Verify(request.ContrasenaActual, usuario.ContrasenaHash, usuario.ContrasenaSalt))
         {
-            return OperacionResultado.Invalido("La contraseña es incorrecta actual es incorrecta.");
+            return OperacionResultado.Invalido("La contraseña actual es incorrecta.");
         }
 
         if (nuevoNombre.Length < 3 || nuevoNombre.Length > 80)
@@ -199,10 +201,12 @@ public sealed class UsuariosService(
         var correoAnterior = usuario.Correo;
         usuario.NombreCompleto = nuevoNombre;
         usuario.Correo = nuevoCorreo;
-        var fueCambiadoCorreo = !string.Equals(correoAnterior, nuevoNombre, StringComparison.Ordinal);
+        var fueCambiadoCorreo = !string.Equals(correoAnterior, nuevoCorreo, StringComparison.Ordinal);
         if (fueCambiadoCorreo) // Cambiamos el estado de la verificacion solo en caso de que haya sido cambiado el mismo
         {
             usuario.CorreoVerificado = false;
+            // Los enlaces enviados al correo anterior no deben poder verificar el nuevo
+            await tokenService.InvalidarTokensVerificacionCorreoActivosAsync(idUsuario, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
