@@ -181,37 +181,6 @@ public sealed class UsuariosController(
     }
 
     /// <summary>
-    /// Nos permite actualizar la contraseña del usuario
-    /// </summary>
-    /// <param name="request">La informacion con la contraseña nueva y la actual</param>
-    /// <returns>Una respuesta sin contenido en el caso de que se haya hecho el cambio adecuado</returns>
-    [Authorize]
-    [DisableRateLimiting]
-    [HttpPut("perfil/contrasena")]
-    public async Task<IActionResult> CambiarContrasena(
-        [FromBody] CambiarContrasenaRequest request,
-        CancellationToken cancellationToken)
-    {
-        string? refreshToken = Request.Cookies[CookieManager.RefreshCookieName];
-
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
-        {
-            return Unauthorized(new { mensaje = "No hay sesión activa." });
-        }
-
-        var resultado = await usuariosService.CambiarContrasenaAsync(
-            idUsuario, request, refreshToken, cancellationToken);
-        if (!resultado.Ok)
-        {
-            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
-        }
-
-        return NoContent();
-    }
-
-    /// <summary>
     /// Da de baja la cuenta del usuario que esta iniciado en el momento de la peticion
     /// </summary>
     /// <param name="request">Contiene la contraseña actual para poder confirmar la eliminacion de la cuenta</param>
