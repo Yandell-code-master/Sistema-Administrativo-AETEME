@@ -47,7 +47,7 @@ public sealed class RegistroService(
 
         if (!PasswordPolicy.EsValida(request.Contrasena))
         {
-            return RegistroResultado.Validacion("La contrasña no es valida");
+            return RegistroResultado.Validacion("La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, un número y un símbolo.");
         }
 
         var correoExiste = await db.Usuarios.AnyAsync(u => u.Correo == correo, cancellationToken);
@@ -166,7 +166,7 @@ public sealed class RegistroService(
 
         var registro = await db.TokensVerificacionCorreo
             .Include(t => t.Usuario) // El include es necesario por que por default EF core no hace los joins solo traeria los tokens con el usuario null
-            .SingleOrDefaultAsync(t => MetodosUtil.HashVerify(t.TokenHash, tokenHash), cancellationToken);
+            .SingleOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
 
         if (registro is null)
         {
