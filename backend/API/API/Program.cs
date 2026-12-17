@@ -22,6 +22,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AetemeDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddSingleton<CookieManager>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<NoticiaService>();
 builder.Services.AddScoped<ImagenService>();
