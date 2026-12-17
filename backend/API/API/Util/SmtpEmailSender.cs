@@ -8,10 +8,18 @@ using MimeKit;
 
 namespace API.Util;
 
+/// <summary>
+/// Envía correos por SMTP con la configuración de la sección Email.
+/// </summary>
 public sealed class SmtpEmailSender(
     IOptions<EmailOptions> options,
     ILogger<SmtpEmailSender> logger) : IEmailSender
 {
+    /// <summary>
+    /// Envía un mensaje. Lanza InvalidOperationException si no hay servidor SMTP configurado.
+    /// </summary>
+    /// <param name="message">Destinatario, asunto y contenido</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
         var config = options.Value;
@@ -46,6 +54,9 @@ public sealed class SmtpEmailSender(
         logger.LogInformation("Correo enviado a {CorreoDestino} con asunto {Asunto}.", message.To, message.Subject);
     }
 
+    /// <summary>
+    /// Traduce el texto de Email:Smtp:Security a la opción de cifrado de MailKit.
+    /// </summary>
     private static SecureSocketOptions ParseSecurity(string? security)
     {
         return security?.Trim().ToLowerInvariant() switch

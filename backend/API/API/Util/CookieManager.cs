@@ -38,9 +38,9 @@ namespace API.Util
             Response.Cookies.Append(RefreshCookieName, refreshToken, BuildCookieOptions("/api/auth", RefreshCookieLifetime));
         }
 
-        // <summary>
-        // Construye las opciones de la cookie.
-        // </summary>
+        /// <summary>
+        /// Construye las opciones de la cookie.
+        /// </summary>
         /// <param name="path">El path define a que peticiones especificamente se enviaran las cookies, si la peticion es cualquier que inicie con el string path entonces se manda.</param>
         /// <param name="maxAge">Es el tiempo maximo que la cookie va a vivir en el navegador.</param>
         public CookieOptions BuildCookieOptions(string path, TimeSpan maxAge) => new()

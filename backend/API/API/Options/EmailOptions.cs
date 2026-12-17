@@ -9,6 +9,10 @@ public sealed class EmailOptions
     public SmtpOptions Smtp { get; init; } = new();
     public string VerificacionUrlBase { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Valida la configuración de correo al arrancar la aplicación.
+    /// </summary>
+    /// <param name="isProduction">En producción se exige más configuración que en desarrollo</param>
     public void EnsureValid(bool isProduction)
     {
         if (!isProduction)

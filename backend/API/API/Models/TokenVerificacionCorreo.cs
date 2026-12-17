@@ -1,5 +1,8 @@
 namespace API.Models;
 
+/// <summary>
+/// Token de un solo uso para verificar el correo. Solo se guarda su hash.
+/// </summary>
 public sealed class TokenVerificacionCorreo
 {
     public int IdTokenVerificacion { get; set; }

@@ -1,5 +1,8 @@
 namespace API.Models;
 
+/// <summary>
+/// Patrocinador con su vigencia, contacto y beneficios acordados.
+/// </summary>
 public sealed class Patrocinador
 {
     public int IdPatrocinador { get; set; }

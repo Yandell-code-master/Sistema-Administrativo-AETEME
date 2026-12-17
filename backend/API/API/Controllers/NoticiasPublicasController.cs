@@ -18,6 +18,12 @@ namespace API.Controllers;
 public sealed class NoticiasPublicasController(
     NoticiaService noticiaService, NoticiaPdfService pdfService) : ControllerBase
 {
+    /// <summary>
+    /// Noticias visibles en el portal (GET /api/publico/noticias).
+    /// </summary>
+    /// <param name="filtro">Filtros y paginación</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>200 con la página de noticias</returns>
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery] NoticiaPublicaFiltroRequest filtro, CancellationToken cancellationToken)
@@ -26,6 +32,12 @@ public sealed class NoticiasPublicasController(
         return Ok(pagina);
     }
 
+    /// <summary>
+    /// Detalle público de una noticia (GET /api/publico/noticias/{id}).
+    /// </summary>
+    /// <param name="id">ID de la noticia</param>
+    /// <param name="cancellationToken">Permite cancelar la operación si la petición se aborta</param>
+    /// <returns>200 con la noticia o 404</returns>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Obtener(int id, CancellationToken cancellationToken)
     {
