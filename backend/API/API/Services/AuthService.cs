@@ -53,7 +53,7 @@ public sealed class AuthService(
         });
         await db.SaveChangesAsync(cancellationToken);
 
-        int accesTokenExpiresIn = (int)TokenService.AccessTokenLifetime.Seconds;
+        int accesTokenExpiresIn = (int)TokenService.AccessTokenLifetime.TotalSeconds;
         UsuarioDTO usuarioDTO = MapperService.ToUsuarioDTO(usuario);
 
         var accessToken = tokenService.GenerateAccessToken(usuario);
@@ -107,7 +107,7 @@ public sealed class AuthService(
 
         await db.SaveChangesAsync(cancellationToken);
 
-        int accesTokenExpiresIn = (int)TokenService.AccessTokenLifetime.Seconds;
+        int accesTokenExpiresIn = (int)TokenService.AccessTokenLifetime.TotalSeconds;
         UsuarioDTO usuarioDTO = MapperService.ToUsuarioDTO(registro.Usuario);
 
         var accessToken = tokenService.GenerateAccessToken(registro.Usuario);
