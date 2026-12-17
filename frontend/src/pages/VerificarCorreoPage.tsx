@@ -22,10 +22,10 @@ export default function VerificarCorreoPage() {
 
     async function verificar() {
       try {
-        const response = await fetch('/api/auth/verificar', {
+        const response = await fetch('/api/usuarios/verificar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token }),
+          body: JSON.stringify({ tokenVerificacionCorreo: token }),
         });
 
         const mensajeRespuesta = await leerMensajeError(response);

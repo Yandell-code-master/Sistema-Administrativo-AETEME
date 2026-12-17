@@ -133,9 +133,9 @@ Content-Type: application/json
 }
 
 ### Verificar correo (público; reemplazar TOKEN)
-POST {{API_HostAddress}}/api/auth/verificar
+POST {{API_HostAddress}}/api/usuarios/verificar
 Content-Type: application/json
 
 {
-  "token": "TOKEN"
+  "tokenVerificacionCorreo": "TOKEN"
 }
