@@ -98,6 +98,7 @@ public sealed class UsuariosController(
     /// <param name="request">Contiene el correo en donde se va a hacer el reenvio del correo</param>
     /// <param name="cancellationToken"></param>
     /// <returns>Devuelve una respuesta HTTP dependiendo de como haya sido tratada la peticion</returns>
+    [Authorize(Roles = "SuperAdministrador")]
     [EnableRateLimiting("registro")]
     [HttpPost("reenviar-verificacion")]
     public async Task<IActionResult> ReenviarVerificacion(
