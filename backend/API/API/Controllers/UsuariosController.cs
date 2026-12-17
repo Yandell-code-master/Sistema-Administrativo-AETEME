@@ -4,8 +4,6 @@ using API.Util;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 
 namespace API.Controllers;
 
@@ -32,7 +30,7 @@ public sealed class UsuariosController(
     public async Task<ActionResult<IReadOnlyList<UsuarioListadoResponse>>> Listar(
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(out var idUsuarioActor))
+        if (!User.TryObtenerIdUsuario(out var idUsuarioActor))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
@@ -51,7 +49,7 @@ public sealed class UsuariosController(
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DarDeBaja(int id, CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(out var idUsuarioActor))
+        if (!User.TryObtenerIdUsuario(out var idUsuarioActor))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
@@ -78,7 +76,7 @@ public sealed class UsuariosController(
         [FromBody] RegistrarAdministradorRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(out var idUsuarioActor))
+        if (!User.TryObtenerIdUsuario(out var idUsuarioActor))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
@@ -105,7 +103,7 @@ public sealed class UsuariosController(
         [FromBody] ReenviarVerificacionRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(out var idUsuarioActor))
+        if (!User.TryObtenerIdUsuario(out var idUsuarioActor))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
@@ -126,9 +124,7 @@ public sealed class UsuariosController(
         [FromBody] ActualizarPerfilRequest request,
         CancellationToken cancellationToken)
     {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
@@ -143,18 +139,6 @@ public sealed class UsuariosController(
     }
 
     /// <summary>
-    /// Intenta obtener el id del usuario que esta actualmente iniciado
-    /// </summary>
-    /// <param name="idUsuario">Le puede modificar el valor externo y en este parametro se inserta el id del usuario si es que se obtiene</param>
-    /// <returns>Verdadeo si lo obtiene, falso de lo contrario</returns>
-    private bool TryGetUserId(out int idUsuario)
-    {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.TryParse(sub, out idUsuario);
-    }
-
-    /// <summary>
     /// Nos entregala informacion del perfil del usuario que esta iniciado en el momento de la peticion
     /// </summary>
     /// <param name="cancellationToken"></param>
@@ -164,9 +148,7 @@ public sealed class UsuariosController(
     [HttpGet("perfil")]
     public async Task<ActionResult<PerfilDTO>> ObtenerPerfil(CancellationToken cancellationToken)
     {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
@@ -193,9 +175,7 @@ public sealed class UsuariosController(
         [FromBody] DarDeBajaRequest request,
         CancellationToken cancellationToken)
     {
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }

@@ -1,5 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using API.Dtos;
 using API.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +6,6 @@ using Microsoft.AspNetCore.RateLimiting;
 using API.enums;
 using API.Util;
 using API.TipoRespuestas.RespuestasAutenticacion;
-using API.Models;
 
 namespace API.Controllers;
 
@@ -16,13 +13,12 @@ namespace API.Controllers;
 /// Clase que recibe las peticiones relacionadas con la autenticación.
 /// </summary>
 /// <param name="authService">Servicio que contiene la lógica de negocio relacionada con la autenticación.</param>
-/// <param name="registroService">Servicio que contiene la lógica de negocio relacionada con el registro de usuarios.</param>
-/// <param name="environment">Informacion sobre el entorno de ejecucion.</param>
+/// <param name="usuariosService">Servicio que contiene la lógica de negocio de las cuentas de usuario.</param>
+/// <param name="cookieManager">Encargado de crear y borrar las cookies de sesión.</param>
 [ApiController]
 [Route("api/[controller]")]
 public sealed class AuthController(
     AuthService authService,
-    RegistroService registroService,
     UsuariosService usuariosService,
     CookieManager cookieManager) : ControllerBase
 {    
@@ -115,12 +111,7 @@ public sealed class AuthController(
     [HttpGet("yo")]
     public async Task<IActionResult> ObtenerUsuarioActual(CancellationToken cancellationToken)
     {
-        // Obtiene el identificador del usuario desde el JWT
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        // Lo convierte en un int y lo guarda en idUsuario
-        if (!int.TryParse(sub, out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
@@ -148,15 +139,12 @@ public sealed class AuthController(
         [FromBody] CambiarContrasenaRequest request,
         CancellationToken cancellationToken)
     {
-        string? refreshToken = Request.Cookies[CookieManager.RefreshCookieName];
-
-        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(sub, out var idUsuario))
+        if (!User.TryObtenerIdUsuario(out var idUsuario))
         {
             return Unauthorized(new { mensaje = "No hay sesión activa." });
         }
 
+        var refreshToken = Request.Cookies[CookieManager.RefreshCookieName];
         var resultado = await usuariosService.CambiarContrasenaAsync(
             idUsuario, request, refreshToken, cancellationToken);
         if (!resultado.Ok)
