@@ -23,6 +23,7 @@ namespace API.Controllers;
 public sealed class AuthController(
     AuthService authService,
     RegistroService registroService,
+    UsuariosService usuariosService,
     CookieManager cookieManager) : ControllerBase
 {    
     /// <summary>
@@ -132,5 +133,37 @@ public sealed class AuthController(
         }
 
         return Ok(usuario);
+    }
+
+    /// <summary>
+    /// Nos permite actualizar la contraseña del usuario
+    /// </summary>
+    /// <param name="request">La informacion con la contraseña nueva y la actual</param>
+    /// <returns>Una respuesta sin contenido en el caso de que se haya hecho el cambio adecuado</returns>
+    /// <remarks>Vive en este controlador porque la cookie de refresco solo viaja a las rutas /api/auth.</remarks>
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpPut("perfil/contrasena")]
+    public async Task<IActionResult> CambiarContrasena(
+        [FromBody] CambiarContrasenaRequest request,
+        CancellationToken cancellationToken)
+    {
+        string? refreshToken = Request.Cookies[CookieManager.RefreshCookieName];
+
+        var sub = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                  ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(sub, out var idUsuario))
+        {
+            return Unauthorized(new { mensaje = "No hay sesión activa." });
+        }
+
+        var resultado = await usuariosService.CambiarContrasenaAsync(
+            idUsuario, request, refreshToken, cancellationToken);
+        if (!resultado.Ok)
+        {
+            return StatusCode(resultado.StatusCode, new { mensaje = resultado.Mensaje });
+        }
+
+        return NoContent();
     }
 }

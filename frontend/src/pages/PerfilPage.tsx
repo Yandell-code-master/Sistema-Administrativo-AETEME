@@ -120,7 +120,7 @@ export default function PerfilPage() {
 
     async function cargarPerfil() {
       try {
-        const response = await apiFetch('/api/auth/perfil');
+        const response = await apiFetch('/api/usuarios/perfil');
         if (!activo) return;
 
         if (!response.ok) {
@@ -193,7 +193,7 @@ export default function PerfilPage() {
     const correo = borrador.correo.trim();
 
     try {
-      const response = await apiFetch('/api/auth/perfil', {
+      const response = await apiFetch('/api/usuarios/perfil', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -311,7 +311,7 @@ export default function PerfilPage() {
 
     setBajaEnCurso(true);
     try {
-      const response = await apiFetch('/api/auth/perfil', {
+      const response = await apiFetch('/api/usuarios/perfil', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contrasena: bajaPassword }),
