@@ -7,7 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
+using API.enums;
 using API.Util;
+using API.Options;
 using API.Interfaces;
 using API.TipoRespuestas.RespuestasAutenticacion;
 
@@ -53,7 +55,7 @@ public class AuthServiceTests
 
         Assert.Equal(AuthResultadoTipo.Exito, resultado.Tipo);
         Assert.NotNull(resultado.Datos);
-        Assert.Equal("admin@ejemplo.com", resultado.Datos!.Response.Usuario.Correo);
+        Assert.Equal("admin@ejemplo.com", resultado.Datos!.usuario.Correo);
     }
 
     [Fact]
@@ -118,17 +120,18 @@ public class AuthServiceTests
         config["Jwt:Issuer"] = "AETEME";
         config["Jwt:Audience"] = "AETEME-Web";
 
-        return new AuthService(db, new TokenService(config), CrearRegistroService(db, new FakeEmailSender()));
+        return new AuthService(db, new TokenService(config, db), CrearRegistroService(db, new FakeEmailSender()));
     }
 
     private static RegistroService CrearRegistroService(AetemeDbContext db, FakeEmailSender email)
     {
-        var opciones = Options.Create(new EmailOptions
+        var opciones = Microsoft.Extensions.Options.Options.Create(new EmailOptions
         {
             Smtp = new SmtpOptions { Host = "localhost", Port = 1025, From = "no-reply@aeteme.local", FromName = "AETEME", Security = "None" },
             VerificacionUrlBase = "http://localhost:8000/verificar"
         });
-        return new RegistroService(db, email, opciones, NullLogger<RegistroService>.Instance);
+        var tokenService = new TokenService(new ConfigurationManager(), db);
+        return new RegistroService(db, email, opciones, NullLogger<RegistroService>.Instance, tokenService);
     }
 
     private static AetemeDbContext CrearDb()
