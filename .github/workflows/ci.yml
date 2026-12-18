@@ -15,6 +15,24 @@ jobs:
       run:
         working-directory: ./backend/API/API/
 
+    # PostgreSQL real para las pruebas de integración: la base en memoria no valida que las
+    # consultas se puedan traducir a SQL.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          # Contenedor desechable que solo existe durante el job: sin contraseña (autenticación "trust"),
+          # así no hay credenciales literales en el repositorio.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout codigo
         uses: actions/checkout@v4
@@ -33,6 +51,8 @@ jobs:
         run: dotnet build API.csproj --no-restore --configuration Release
 
       - name: Tests
+        env:
+          TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=postgres;Username=postgres
         run: dotnet test ../API.Tests/API.Tests.csproj --no-restore --configuration Release --verbosity normal
 
   frontend:
