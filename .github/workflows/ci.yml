@@ -21,8 +21,10 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
+          # Contenedor desechable que solo existe durante el job: sin contraseña (autenticación "trust"),
+          # así no hay credenciales literales en el repositorio.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
         options: >-
@@ -50,7 +52,7 @@ jobs:
 
       - name: Tests
         env:
-          TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=postgres
+          TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=postgres;Username=postgres
         run: dotnet test ../API.Tests/API.Tests.csproj --no-restore --configuration Release --verbosity normal
 
   frontend:
